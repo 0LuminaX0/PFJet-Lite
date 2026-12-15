@@ -1,0 +1,22 @@
+# data and training outputs
+/data/
+/runs/
+# the patched PQuantML clone (scripts/setup_pquantml.py)
+/third_party/PQuantML/
+# evaluations and charts written into shipped checkpoints
+checkpoints/*/eval/
+checkpoints/*/plots/
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
