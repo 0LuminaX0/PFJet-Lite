@@ -1,0 +1,108 @@
+task: ssd
+data:
+  root: data/processed/jet_ssd_v1
+  scheme: dedup
+  channels:
+  - EFlowTrack
+  - EFlowPhoton
+  - EFlowNeutralHadron
+  top_w: keep
+  norm: log1p
+  scale: null
+  pt_scale: event_max
+  augment: true
+  repeat: 3
+  train_limit: null
+  val_limit: null
+  workers: 6
+  warm_cache: true
+model:
+  widths:
+  - 14
+  - 28
+  - 44
+  - 42
+  - 64
+  - 64
+  - 64
+  - 64
+  - 64
+  - 64
+  - 64
+  act: relu
+  l2norm: false
+  attention: true
+  dropblock: 0.0
+  aux: true
+  n_classes: 4
+loss:
+  threshold: 0.5
+  neg_pos: 3
+  label_smoothing: 0.1
+  cls: sigmoid
+  weights:
+  - 1.0
+  - 1.0
+  - 1.0
+detect:
+  conf: 0.01
+  nms: 0.25
+  top_k: 100
+  score: softmax
+  max_distance: 0.1
+optim:
+  optimizer: sgd
+  lr: 5.0e-05
+  momentum: 0.9
+  weight_decay: 0.0005
+  batch_size: 25
+  epochs: 40
+  milestones:
+  - 20
+  - 35
+  - 45
+  gamma: 0.5
+  grad_clip: 100.0
+run:
+  name: ssd-p-hw-x050-q8-kd-j-fixed
+  out_dir: runs
+  seed: 0
+  device: cuda
+  amp: fp32
+  tf32: false
+  channels_last: true
+  save_every_epoch: true
+  select: standard
+  log_every: 200
+  eval_every: 1
+  bn_recal_events: 10000
+compress:
+  enabled: true
+  init: ssd-p-hw-x050/checkpoints/best.pt
+  weight_bits: 8
+  data_bits: 8
+  input_bits: 8
+  head_bits: 8
+  edge_weight_bits: null
+  edge_data_bits: null
+  inner_bits: 16
+  bias_bits: 16
+  granularity: per_channel
+  scale: pow2
+  dynamic: never
+  i_decay: 0.01
+  pretraining_epochs: 5
+  fine_tuning_epochs: 15
+  calibration_batches: 64
+  calibration_quantile: 1.0
+  freeze_bn: true
+  pruning: pdp
+  sparsity: 0.65
+  prune: pointwise
+distill:
+  teacher: ssd-j-hw/checkpoints/best.pt
+  weight: 1.0
+  box_weight: 1.0
+  temperature: 2.0
+  jet_threshold: 0.5
+  cells: scored

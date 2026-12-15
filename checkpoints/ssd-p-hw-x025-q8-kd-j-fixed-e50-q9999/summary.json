@@ -1,0 +1,405 @@
+{
+  "complete": true,
+  "best_val_map": 0.8389573676190114,
+  "selected_on": "standard",
+  "epochs": 50,
+  "final": {
+    "epoch": 49,
+    "train_loss": 6.1491870625813805,
+    "train_loc": 0.2626011283819874,
+    "train_cls": 4.247204207380613,
+    "train_reg": 0.7417538056025902,
+    "train_kd_cls": 0.6114174605823225,
+    "train_kd_box": 0.2862104602282246,
+    "lr": 1.25e-05,
+    "train_img_per_s": 180.99637097508662,
+    "stage": "main",
+    "val_loss": 5.136058410008748,
+    "val_loc": 0.23806549914491673,
+    "val_cls": 4.174701338013013,
+    "val_reg": 0.7232915574063857,
+    "val_ap": {
+      "ap_top": 0.830365951465046,
+      "p_at_r03_top": 0.9516193522590963,
+      "p_at_r05_top": 0.9373818525519849,
+      "ap_V": 0.789965060149051,
+      "p_at_r03_V": 0.8631406761177753,
+      "p_at_r05_V": 0.8676825257618943,
+      "ap_H": 0.7605606719832962,
+      "p_at_r03_H": 0.9202453987730062,
+      "p_at_r05_H": 0.8490445859872612,
+      "map": 0.793630561199131
+    },
+    "val_ap_std": {
+      "ap_top": 0.8665225305065883,
+      "recall_top": 0.9683640030249558,
+      "ap_V": 0.8430751660987101,
+      "recall_V": 0.9909039226833428,
+      "ap_H": 0.807240428422698,
+      "recall_H": 0.998999874984373,
+      "map": 0.8389460416759987
+    },
+    "val_map": 0.793630561199131,
+    "val_map_std": 0.8389460416759987,
+    "val_detections_per_event": 6.942666666666667,
+    "cost": {
+      "macs": 94575124.0,
+      "bops": 6052807936.0,
+      "params": 9988,
+      "params_nonzero": 9798,
+      "ebops": 89718392.0,
+      "ebops_conv": 74508256.0
+    },
+    "lanes": {
+      "backbone.0.0.input_quantizer": [
+        0.0,
+        2.0,
+        6.0
+      ],
+      "backbone.0.2.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.0.2.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.1.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.1.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.2.0.input_quantizer": [
+        0.0,
+        3.0,
+        5.0
+      ],
+      "backbone.2.1.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.2.1.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.2.2.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.2.3.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.2.3.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.3.0.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.3.1.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.3.1.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.3.2.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.3.3.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.3.3.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.4.0.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.4.1.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.4.1.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.4.2.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.4.3.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.4.3.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "backbone.5.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.5.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.6.0.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.6.1.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.6.1.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.6.2.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.6.3.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.6.3.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.7.0.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.7.1.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.7.1.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.7.2.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.7.3.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.7.3.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.8.0.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.8.1.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.8.1.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.8.2.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.8.3.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.8.3.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.9.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.9.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.10.0.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.10.1.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.10.1.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.10.2.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.10.3.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.10.3.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.11.0.input_quantizer": [
+        0.0,
+        3.0,
+        5.0
+      ],
+      "backbone.11.1.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.11.1.input_quantizer": [
+        0.0,
+        4.0,
+        4.0
+      ],
+      "backbone.11.2.input_quantizer": [
+        0.0,
+        3.0,
+        5.0
+      ],
+      "backbone.11.3.output_quantizer": [
+        0.0,
+        0.0,
+        8.0
+      ],
+      "backbone.11.3.input_quantizer": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "neck1.0.conv.input_quantizer": [
+        1.0,
+        1.0,
+        6.0
+      ],
+      "neck1.0.q_in": [
+        0.0,
+        5.0,
+        3.0
+      ],
+      "neck1.0.gate.output_quantizer": [
+        0.0,
+        -0.0,
+        8.0
+      ],
+      "neck1.0.gate.input_quantizer": [
+        1.0,
+        1.0,
+        6.0
+      ],
+      "head1.loc.input_quantizer": [
+        0.0,
+        3.0,
+        5.0
+      ],
+      "head1.loc.output_quantizer": [
+        1.0,
+        2.0,
+        5.0
+      ],
+      "head1.cls.input_quantizer": [
+        0.0,
+        3.0,
+        5.0
+      ],
+      "head1.cls.output_quantizer": [
+        1.0,
+        3.0,
+        4.0
+      ],
+      "head1.reg.input_quantizer": [
+        0.0,
+        3.0,
+        5.0
+      ],
+      "head1.reg.output_quantizer": [
+        1.0,
+        3.0,
+        4.0
+      ]
+    },
+    "epoch_time_s": 521.7978246212006
+  },
+  "final_compression": {
+    "epoch": 47,
+    "val_map_std_before": 0.8389573676190114,
+    "val_map_std_after": 0.8389573676190114,
+    "cost": {
+      "macs": 94699123.0,
+      "bops": 6060743872.0,
+      "params": 9988,
+      "params_nonzero": 9814,
+      "ebops": 89718392.0,
+      "ebops_conv": 74508256.0
+    }
+  }
+}

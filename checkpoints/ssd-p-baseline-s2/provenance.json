@@ -1,0 +1,28 @@
+{
+  "commit": "1825fc7",
+  "python": "3.12.3",
+  "torch": "2.14.1+cu126",
+  "cuda": "12.6",
+  "device": "NVIDIA A100-SXM4-80GB",
+  "data_source_md5": {
+    "train": [
+      "04ce7ad36cb28be8361c700c6a464552",
+      "a2909fe43964d8a20ac2cbbba7429b20",
+      "0112f2ac53783017e5dd2dfbfddd4572"
+    ],
+    "val": [
+      "7c11dcce9b3650b858ce22bac3d251dd",
+      "6f53a946ce210300ef2818cb12140476",
+      "fa9d9ba5da7158bd8a03ea0a9cadae23"
+    ],
+    "test": [
+      "659b694507c6be97e07f643f82d330c7"
+    ]
+  },
+  "started": "2026-11-28 13:18:16",
+  "model": {
+    "inference_parameters": 111228,
+    "parameters_with_training_branch": 156031,
+    "ops_pfjet_counting": 1095269433
+  }
+}
