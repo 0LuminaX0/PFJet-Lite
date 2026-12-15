@@ -8,6 +8,38 @@ LHC collisions and labels them as top quark, W/Z boson or Higgs boson. We compre
 [PQuantML](https://github.com/cern-nextgen/PQuantML), and make it smaller by narrowing, pruning and distillation. This
 repository holds the code for every step and the weights of every run in the paper.
 
+<p align="center"><img src="assets/event.png" width="820" alt="One simulated collision as a calorimeter image, with its true jets on the left and the jets found by the 8-bit network on the right"></p>
+
+*One simulated top–antitop collision, as the network sees it: an image of 340 × 360 cells in η and φ, with tracks in
+red, photons in green and neutral hadrons in blue. Left: the four true jets (solid: the tops; dashed: the W bosons of
+their decays). Right: what the 8-bit, half-width network finds: all four, and nothing else.*
+
+## The model
+
+<p align="center"><img src="assets/model.png" width="820" alt="PFJet-SSD drawn to scale: a stem, eight MobileNet blocks, an attention gate and three detection heads"></p>
+
+PFJet-SSD reads the whole collision at once. A stem and eight MobileNet blocks (depthwise 3 × 3 and pointwise 1 × 1
+convolutions) shrink the image to a 44 × 46 grid, an ECA attention gate weighs its channels, and three heads give
+each cell two position offsets, four class scores and a transverse momentum. Each slab above is one layer's output,
+drawn to scale: most of the arithmetic happens in the first blocks, most of the weights sit in the last ones. We make
+the network smaller by scaling every width (0.5× … 0.15×) and by pruning whole channels.
+
+## From float to fixed point
+
+<p align="center"><img src="assets/conversion.png" width="820" alt="Each kind of layer of PFJet-SSD, what PQuantML's automatic conversion gives it, and what this project adds"></p>
+
+On an FPGA every tensor is a fixed-point number of a few bits. [PQuantML](https://github.com/cern-nextgen/PQuantML)
+replaces a PyTorch model's layers with quantized ones in one call and trains them with the rounding in the loop. It
+is still in development, and a detector like PFJet-SSD needs a few steps it does not take yet; this project adds
+them. Each convolution and its BatchNorm become one folded layer (from PQuantML's folded-BatchNorm branch), so the
+network trains the weights it will ship; the activation lanes are set by hand where the attention gate does its
+arithmetic; the parts that do not map well to fixed point (PReLU, the L2 normalisation) are replaced in the float
+network first; and the heads are kept out of pruning. The library changes this needs are in
+`third_party/pquantml.patch`. With them, 8 bits lose no accuracy, and a half-width network pruned by half keeps
+it within 0.004 with 8 times fewer parameters.
+
+## Models
+
 | Model (all 8-bit except the first two) | Parameters | BOPs | Val mAP | Test mAP |
 |---|---:|---:|---:|---:|
 | P, float (corrected PFJet-SSD baseline) | 111,228 | 1.1e12 | 0.909 ± 0.002 | 0.908 ± 0.003 |
@@ -34,7 +66,8 @@ scripts/       command-line entry points (below)
 configs/       one YAML file per model in the paper, plus two smoke tests
 checkpoints/   203 trained runs: config, per-epoch metrics, summary, provenance and model.pt; index.csv lists them
 tests/         pytest suite (data, model, evaluators, conversion, pruning export)
-third_party/   pquantml.patch: our changes to PQuantML
+third_party/   pquantml.patch: the changes to PQuantML this project builds on
+assets/        the images of this README
 ```
 
 ## Setup
@@ -179,3 +212,12 @@ python scripts/run_tests.py --fast     # skip the slow ones
 - PyTorch, NumPy, h5py, Matplotlib (see `requirements.txt`).
 
 The models were trained on CERN's machine-learning service and on EPFL's GPU clusters.
+
+## License
+
+Copyright 2026 Andrii Negrub, Kenza Hassayoune and Nada El Ghannouchi.
+
+- **Code** (`src/`, `scripts/`, `tests/`, `configs/`, `third_party/pquantml.patch`): [Apache License 2.0](LICENSE), the
+  license of PQuantML, whose code the patch changes. See [NOTICE](NOTICE).
+- **Trained models and images** (`checkpoints/`, `assets/`): [CC BY 4.0](LICENSE-CC-BY-4.0), the license of the
+  Jet-SSD dataset they come from. Use them freely; credit the authors above and cite the dataset.

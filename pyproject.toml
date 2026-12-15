@@ -7,6 +7,7 @@ name = "pfjetlite"
 version = "0.1.0"
 description = "Small fixed-point versions of PFJet-SSD with PQuantML: quantization-aware training, distillation, pruning, narrow widths, mixed precision"
 requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
 dependencies = ["numpy>=1.26", "h5py>=3.7", "pyyaml>=6", "matplotlib>=3.8", "torch>=2.6", "keras>=3",
                 "hgq2", "quantizers>=1.1,<2", "pydantic>=2", "optuna"]
 
