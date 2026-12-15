@@ -1,0 +1,3 @@
+# the patch is applied with git apply to an LF checkout of PQuantML: keep it LF on every platform
+*.patch text eol=lf
+*.pt binary
