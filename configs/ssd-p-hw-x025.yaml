@@ -1,0 +1,12 @@
+# P-hw at 0.25x width (every width of P scaled by 0.25 and rounded), float, 100 epochs from scratch, trained as
+# ssd-p-hw-eca. The float start of the 0.25x QAT runs.
+task: ssd
+data:
+  norm: log1p
+model:
+  widths: [7, 14, 22, 21, 32, 32, 32, 32, 32, 32, 32]
+  act: relu
+  l2norm: false
+run:
+  name: ssd-p-hw-x025
+  select: standard

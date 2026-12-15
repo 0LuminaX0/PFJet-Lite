@@ -1,0 +1,12 @@
+# P-hw, the hardware-friendly float model: P with ReLU, no L2Norm and log1p input (the ECA gate kept), 100 epochs
+# from scratch, BN statistics recalibrated before every val evaluation. The float start of ssd-p-hw-q8-nodb.
+task: ssd
+data:
+  norm: log1p
+model:
+  widths: [29, 55, 88, 85, 128, 128, 128, 128, 128, 128, 128]
+  act: relu
+  l2norm: false
+run:
+  name: ssd-p-hw-eca
+  select: standard

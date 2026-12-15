@@ -1,0 +1,11 @@
+# J-hw, the distillation teacher: J's widths (the released PFJet-SSD network) with ReLU, no L2Norm and log1p input,
+# float, 100 epochs from scratch. Its best.pt (epoch 29, before it overfits) is the teacher of the KD runs.
+task: ssd
+data:
+  norm: log1p
+model:
+  act: relu
+  l2norm: false
+run:
+  name: ssd-j-hw
+  select: standard

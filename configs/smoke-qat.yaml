@@ -1,0 +1,42 @@
+# Smoke test of the compression pipeline on the CPU: the recipe of ssd-p-hw-x050-q8-kd-j-fixed-pdp50 (W8A8, J-hw
+# distillation, fixed data ranges, PDP pruning) on tiny subsets, one epoch per stage, started from the shipped
+# checkpoints/ssd-p-hw-x050 and checkpoints/ssd-j-hw models. Not a result.
+task: ssd
+data:
+  norm: log1p
+  train_limit: 32
+  val_limit: 16
+  repeat: 1
+  workers: 2
+  warm_cache: false
+model:
+  widths: [14, 28, 44, 42, 64, 64, 64, 64, 64, 64, 64]
+  act: relu
+  l2norm: false
+  dropblock: 0.0
+optim:
+  lr: 0.0001
+  epochs: 1
+  batch_size: 8
+  milestones: [1]
+  grad_clip: 100.0
+run:
+  name: smoke-qat
+  device: cpu
+  amp: fp32
+  tf32: false
+  select: standard
+  log_every: 2
+compress:
+  enabled: true
+  init: checkpoints/ssd-p-hw-x050/model.pt
+  input_bits: 8
+  dynamic: never
+  pretraining_epochs: 1
+  fine_tuning_epochs: 1
+  calibration_batches: 2
+  freeze_bn: true
+  pruning: pdp
+  sparsity: 0.5
+distill:
+  teacher: checkpoints/ssd-j-hw/model.pt

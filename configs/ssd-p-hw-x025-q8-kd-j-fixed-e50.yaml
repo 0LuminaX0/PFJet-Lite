@@ -1,0 +1,29 @@
+# 0.25x P-hw at W8A8 with distillation from J-hw, gradient clip 100 and fixed data ranges (calibrated on 64 training
+# batches), 50 epochs. Starts from ssd-p-hw-x025 (best.pt); teacher ssd-j-hw (best.pt).
+task: ssd
+data:
+  norm: log1p
+model:
+  widths: [7, 14, 22, 21, 32, 32, 32, 32, 32, 32, 32]
+  act: relu
+  l2norm: false
+  dropblock: 0.0
+optim:
+  lr: 0.0001
+  epochs: 50
+  milestones: [20, 35, 45]
+  grad_clip: 100.0
+run:
+  name: ssd-p-hw-x025-q8-kd-j-fixed-e50
+  amp: fp32
+  tf32: false
+  select: standard
+compress:
+  enabled: true
+  init: ssd-p-hw-x025/checkpoints/best.pt
+  input_bits: 8
+  dynamic: never
+  calibration_batches: 64
+  freeze_bn: true
+distill:
+  teacher: ssd-j-hw/checkpoints/best.pt

@@ -1,0 +1,35 @@
+# As ssd-p-hw-x035-q8-kd-j-fixed-pdp40, with 10-bit data lanes before the second pooling and twice the training:
+# 10 + 80 + 10 epochs (pretraining, pruning, fine-tuning), learning rate halved at epochs 40, 70 and 90.
+# The best model under 10k parameters. Writes checkpoints/final-small.pt (the shipped model.pt).
+task: ssd
+data:
+  norm: log1p
+model:
+  widths: [10, 19, 31, 30, 45, 45, 45, 45, 45, 45, 45]
+  act: relu
+  l2norm: false
+  dropblock: 0.0
+optim:
+  lr: 0.0001
+  epochs: 80
+  milestones: [40, 70, 90]
+  grad_clip: 100.0
+run:
+  name: ssd-p-hw-x035-q8-kd-j-fixed-pdp40-early10-e100
+  amp: fp32
+  tf32: false
+  select: standard
+compress:
+  enabled: true
+  init: ssd-p-hw-x035/checkpoints/best.pt
+  input_bits: 8
+  early_data_bits: 10
+  dynamic: never
+  pretraining_epochs: 10
+  fine_tuning_epochs: 10
+  calibration_batches: 64
+  freeze_bn: true
+  pruning: pdp
+  sparsity: 0.4
+distill:
+  teacher: ssd-j-hw/checkpoints/best.pt

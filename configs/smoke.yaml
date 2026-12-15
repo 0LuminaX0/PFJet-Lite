@@ -1,0 +1,18 @@
+# Smoke test of the float pipeline: model P on tiny random subsets, two epochs on the CPU, minutes. Not a result.
+task: ssd
+data:
+  train_limit: 64
+  val_limit: 32
+  repeat: 1
+  workers: 2
+  warm_cache: false
+model:
+  widths: [29, 55, 88, 85, 128, 128, 128, 128, 128, 128, 128]
+optim:
+  epochs: 2
+  batch_size: 8
+  milestones: [1]
+run:
+  name: smoke
+  device: cpu
+  log_every: 4

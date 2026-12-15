@@ -1,0 +1,34 @@
+# 0.5x P-hw at W8A8 with J-hw distillation (as ssd-p-hw-x050-q8-kd-j-fixed-e50) plus PDP structured pruning of 50% of
+# the pointwise output channels: 5 + 40 + 5 epochs (pretraining, pruning, fine-tuning). Starts from ssd-p-hw-x050;
+# writes checkpoints/final-small.pt, the network without its pruned channels (the shipped model.pt).
+task: ssd
+data:
+  norm: log1p
+model:
+  widths: [14, 28, 44, 42, 64, 64, 64, 64, 64, 64, 64]
+  act: relu
+  l2norm: false
+  dropblock: 0.0
+optim:
+  lr: 0.0001
+  epochs: 40
+  milestones: [20, 35, 45]
+  grad_clip: 100.0
+run:
+  name: ssd-p-hw-x050-q8-kd-j-fixed-pdp50
+  amp: fp32
+  tf32: false
+  select: standard
+compress:
+  enabled: true
+  init: ssd-p-hw-x050/checkpoints/best.pt
+  input_bits: 8
+  dynamic: never
+  pretraining_epochs: 5
+  fine_tuning_epochs: 5
+  calibration_batches: 64
+  freeze_bn: true
+  pruning: pdp
+  sparsity: 0.5
+distill:
+  teacher: ssd-j-hw/checkpoints/best.pt

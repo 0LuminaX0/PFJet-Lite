@@ -1,0 +1,11 @@
+# P, the corrected baseline: PFJet-SSD's pruned network (widths P) with the audited recipe, float, 100 epochs from
+# scratch, without BN recalibration (the shipped model.pt is the last epoch after scripts/recalibrate_bn.py).
+# Seeds, for every config here: add `run.seed=1 run.name=<name>-s1` (likewise 2). A QAT seed also starts from the
+# float run of the same seed: add `compress.init=<float run>-s1/checkpoints/best.pt`.
+task: ssd
+model:
+  widths: [29, 55, 88, 85, 128, 128, 128, 128, 128, 128, 128]
+run:
+  name: ssd-p-baseline
+  select: standard
+  bn_recal_events: 0

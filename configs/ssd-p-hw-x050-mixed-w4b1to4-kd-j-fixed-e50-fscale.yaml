@@ -1,0 +1,34 @@
+# 0.5x P-hw with mixed precision: 4-bit weights in blocks 1-4, 8 bits everywhere else (stem, blocks 5-8, heads,
+# all data lanes), the float scale for the ranges. Otherwise as ssd-p-hw-x050-q8-kd-j-fixed-e50: J-hw teacher, fixed
+# data lanes, 50 QAT epochs. Same score as 0.5x at W8A8 with 30 % fewer bit operations.
+# group_weight_bits: stem, blocks 1-8, heads. Add compress.group_data_bits=[null,8,8,8,4,4,4,4,4,8] for 4-bit data lanes
+# from block 4 on (the heads read 8 bits): ssd-p-hw-x050-mixed-w4b1to4-a4b4-kd-j-fixed-e50-fscale.
+task: ssd
+data:
+  norm: log1p
+model:
+  widths: [14, 28, 44, 42, 64, 64, 64, 64, 64, 64, 64]
+  act: relu
+  l2norm: false
+  dropblock: 0.0
+optim:
+  lr: 0.0001
+  epochs: 50
+  milestones: [20, 35, 45]
+  grad_clip: 100.0
+run:
+  name: ssd-p-hw-x050-mixed-w4b1to4-kd-j-fixed-e50-fscale
+  amp: fp32
+  tf32: false
+  select: standard
+compress:
+  enabled: true
+  init: ssd-p-hw-x050/checkpoints/best.pt
+  input_bits: 8
+  group_weight_bits: [8, 4, 4, 4, 4, 8, 8, 8, 8, 8]
+  scale: float
+  dynamic: never
+  calibration_batches: 64
+  freeze_bn: true
+distill:
+  teacher: ssd-j-hw/checkpoints/best.pt

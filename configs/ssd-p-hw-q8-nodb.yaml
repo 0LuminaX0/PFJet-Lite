@@ -1,0 +1,24 @@
+# P-hw at full width with 8-bit QAT (W8A8, 8-bit input), DropBlock off, frozen BN statistics, 20 epochs.
+# Starts from ssd-p-hw-eca (its best.pt).
+task: ssd
+data:
+  norm: log1p
+model:
+  widths: [29, 55, 88, 85, 128, 128, 128, 128, 128, 128, 128]
+  act: relu
+  l2norm: false
+  dropblock: 0.0
+optim:
+  lr: 0.0001
+  epochs: 20
+  milestones: [10, 20]
+run:
+  name: ssd-p-hw-q8-nodb
+  amp: fp32
+  tf32: false
+  select: standard
+compress:
+  enabled: true
+  init: ssd-p-hw-eca/checkpoints/best.pt
+  input_bits: 8
+  freeze_bn: true
