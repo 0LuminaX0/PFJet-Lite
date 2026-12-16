@@ -22,16 +22,24 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from pfjetlite.ssd.feature_distill import (
+    feature_distillation_loss,
+    forward_with_features,
+)
+
 
 class SSDDistiller(nn.Module):
     def __init__(self, teacher: nn.Module, weight: float = 1.0, box_weight: float = 1.0, temperature: float = 2.0,
-                 jet_threshold: float = 0.5):
+                 jet_threshold: float = 0.5, feature_weight: float = 0.0):
         super().__init__()
         self.teacher = teacher.eval()
         for p in self.teacher.parameters():
             p.requires_grad_(False)
         self.weight, self.box_weight = float(weight), float(box_weight)
         self.temperature, self.jet_threshold = float(temperature), float(jet_threshold)
+        self.feature_weight = float(feature_weight)
+        if not 0 <= self.feature_weight < float("inf"):
+            raise ValueError("feature_weight must be finite and non-negative")
 
     def train(self, mode: bool = True):  # the teacher stays in eval mode (BN running statistics, no DropBlock)
         super().train(mode)
@@ -42,11 +50,21 @@ class SSDDistiller(nn.Module):
     def teacher_outputs(self, x: torch.Tensor):
         return tuple(t.float() for t in self.teacher(x, with_aux=False))
 
-    def forward(self, x: torch.Tensor, student: tuple, n_pos: torch.Tensor, scored: torch.Tensor | None = None) -> dict:
+    def forward(self, x: torch.Tensor, student: tuple, n_pos: torch.Tensor, scored: torch.Tensor | None = None,
+                student_features: torch.Tensor | None = None) -> dict:
         """`student`: (loc, cls, reg) as the student returned them (grid 2 may be appended); `n_pos`: the multibox
         loss's matched priors; `scored`: its (B, priors) mask of the cells its class term reads, or None for every
         cell. Returns the total `kd` to add to the loss and its two parts (detached)."""
-        t_loc, t_cls, t_reg = self.teacher_outputs(x)
+        if self.feature_weight > 0:
+            if student_features is None:
+                raise ValueError("Feature KD requires student features")
+            with torch.no_grad():
+                teacher_out, teacher_features = forward_with_features(
+                    self.teacher, x, with_aux=False
+                )
+                t_loc, t_cls, t_reg = (t.float() for t in teacher_out)
+        else:
+            t_loc, t_cls, t_reg = self.teacher_outputs(x)
         n_cells = t_cls.shape[1]
         s_loc, s_cls, s_reg = (s[:, :n_cells].float() for s in student)
         n = n_pos.float().clamp_min(1.0)
@@ -60,4 +78,18 @@ class SSDDistiller(nn.Module):
         l_box = (F.smooth_l1_loss(s_loc[jet], t_loc[jet], reduction="sum")
                  + F.smooth_l1_loss(s_reg[jet], t_reg[jet], reduction="sum")) / n
         kd = self.weight * l_cls + self.box_weight * l_box
-        return {"kd": kd, "kd_cls": l_cls.detach(), "kd_box": l_box.detach(), "kd_cells": jet.sum().detach()}
+        result = {
+            "kd": kd,
+            "kd_cls": l_cls.detach(),
+            "kd_box": l_box.detach(),
+            "kd_cells": jet.sum().detach(),
+        }
+
+        if self.feature_weight > 0:
+            l_feature = feature_distillation_loss(
+                student_features, teacher_features
+            )
+            result["kd"] = kd + self.feature_weight * l_feature
+            result["kd_feature"] = l_feature.detach()
+
+        return result
