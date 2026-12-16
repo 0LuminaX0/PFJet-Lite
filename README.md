@@ -76,7 +76,7 @@ assets/        the images of this README
 Python 3.11 or 3.12. Install PyTorch for your machine first, then the rest, then the patched PQuantML:
 
 ```bash
-pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130   # or cu126, cu128, cpu
+pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130 --extra-index-url https://pypi.org/simple   # or cu126, cu128, cpu
 pip install -r requirements.txt
 python scripts/setup_pquantml.py
 ```

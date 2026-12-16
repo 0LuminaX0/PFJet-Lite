@@ -1,7 +1,8 @@
 # Python 3.11 or 3.12. Tested on Windows 10 / Python 3.11 / RTX 3090; the shipped runs were trained on Linux /
 # Python 3.12 / A100 GPUs.
 # torch is installed first, from the PyTorch index that matches the machine's CUDA driver (or the CPU index):
-#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130   (or cu126, cu128, cpu)
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130 --extra-index-url https://pypi.org/simple
+#   (or cu126, cu128, cpu; PyPI supplies the dependencies the PyTorch index lacks, e.g. flit_core)
 # PQuantML is not on this list: scripts/setup_pquantml.py builds the pinned, patched copy and installs it without
 # dependencies; its runtime dependencies are pinned below. TensorFlow is not needed (Keras runs on the torch backend).
 torch==2.14.1
