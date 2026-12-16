@@ -138,6 +138,7 @@ class SSDDistillCfg:
     weight: float = 1.0  # of the class term
     box_weight: float = 1.0  # of the offset and pT term
     temperature: float = 2.0
+    feature_weight: float = 0.0  # spatial attention transfer
     jet_threshold: float = 0.5
     cells: str = "scored"  # the class term's cells: scored (the multibox loss's matches and hard negatives) | all
 
@@ -257,6 +258,10 @@ def validate(cfg: SSDConfig) -> None:
     elif c.pruning is not None or c.freeze_bn:
         raise ValueError("compress.pruning and compress.freeze_bn need compress.enabled")
     k = cfg.distill
+    if not 0 <= k.feature_weight < float("inf"):
+        raise ValueError("distill.feature_weight must be finite and non-negative")
+    if k.feature_weight > 0 and k.teacher is None:
+        raise ValueError("Feature KD requires a teacher")
     if k.teacher is not None and not (k.temperature > 0 and k.weight >= 0 and k.box_weight >= 0
                                       and 0 < k.jet_threshold < 1):
         raise ValueError("distill: temperature > 0, weights >= 0, 0 < jet_threshold < 1")

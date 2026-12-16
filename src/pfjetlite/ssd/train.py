@@ -67,7 +67,10 @@ def build_distiller(cfg: SSDConfig, device, run_dir: Path | None = None, log=pri
         raise ValueError(f"distill.teacher {path} reads another input than this run: {diff}")
     ck_val = torch.load(path, map_location="cpu", weights_only=False).get("val", {}).get("val_map_std")
     log(f"teacher {path} (val standard mAP {ck_val}), T={k.temperature}, weights {k.weight} / {k.box_weight}")
-    return SSDDistiller(teacher, k.weight, k.box_weight, k.temperature, k.jet_threshold).to(device)
+    return SSDDistiller(
+        teacher, k.weight, k.box_weight, k.temperature,
+        k.jet_threshold, feature_weight=k.feature_weight
+    ).to(device)
 
 
 def load_float_init(model: JetSSD, cfg: SSDConfig, path: Path, device, log=print) -> None:
@@ -275,6 +278,10 @@ def fit_ssd(cfg: SSDConfig, run_dir: Path, resume: bool = False, log=print, max_
                            cfg.loss.label_smoothing, weights=cfg.loss.weights, cls=cfg.loss.cls).to(device)
     train_ds, val_ds, train_dl, val_dl = build_ssd_loaders(cfg, device, log)
     distiller = build_distiller(cfg, device, run_dir, log)
+    feature_kd = distiller is not None and cfg.distill.feature_weight > 0
+    if feature_kd:
+        from pfjetlite.ssd.feature_distill import forward_with_features
+        log(f"Spatial attention transfer: weight={cfg.distill.feature_weight}")
     params = [p for p in model.parameters() if p.requires_grad]
     opt = make_optimizer(cfg, params)
     sched = torch.optim.lr_scheduler.MultiStepLR(opt, cfg.optim.milestones, cfg.optim.gamma)  # stepped per epoch
@@ -344,19 +351,28 @@ def fit_ssd(cfg: SSDConfig, run_dir: Path, resume: bool = False, log=print, max_
         run = {"loss": 0.0, "loc": 0.0, "cls": 0.0, "reg": 0.0}
         if distiller is not None:
             run.update(kd_cls=0.0, kd_box=0.0)
+        if feature_kd:
+            run["kd_feature"] = 0.0
         for step, (x, jets) in enumerate(train_dl):
             x, jets = x.to(device, non_blocking=True), jets.to(device, non_blocking=True)
             if cfg.run.channels_last:
                 x = x.contiguous(memory_format=torch.channels_last)
+            student_features = None
             with autocast(cfg, device):
-                loc, cls, reg = model(x)
+                if feature_kd:
+                    (loc, cls, reg), student_features = forward_with_features(model, x)
+                else:
+                    loc, cls, reg = model(x)
             parts = loss_fn(loc, cls, reg, jets)
             loss = parts["loss"]
             if distiller is not None:
                 kd = distiller(x, (loc, cls, reg), parts["n_pos"],
-                               parts["scored"] if cfg.distill.cells == "scored" else None)
+                               parts["scored"] if cfg.distill.cells == "scored" else None,
+                               student_features=student_features)
                 loss = loss + kd["kd"]
                 parts.update(loss=loss, kd_cls=kd["kd_cls"], kd_box=kd["kd_box"])
+                if feature_kd:
+                    parts["kd_feature"] = kd["kd_feature"]
             if pruning:  # PQuantML's per-layer losses (PDP's is 0; kept so a method with one is counted)
                 loss = loss + L.get_model_losses(model, torch.zeros((), device=device))
             if not torch.isfinite(loss):
