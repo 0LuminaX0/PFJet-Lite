@@ -85,7 +85,7 @@ def test_the_package_is_the_final_network_and_reloads_to_the_same_outputs(tmp_pa
     for k, v in outputs(back, torch.from_numpy(saved["x"])).items():
         np.testing.assert_array_equal(v, saved[k])
 
-    table = json.loads((out / "layers.json").read_text())
+    table = json.loads((out / "layers.json").read_text(encoding="utf-8"))
     cost = cost_report(final)
     assert table["total"]["bops"] == pytest.approx(cost["total"]["bops"])
     assert [r["layer"] for r in table["layers"]] == [r["layer"] for r in cost["layers"]]
@@ -97,7 +97,7 @@ def test_the_package_is_the_final_network_and_reloads_to_the_same_outputs(tmp_pa
     first = table["layers"][0]["layer"]
     assert w[f"{first}.weight"].shape == tuple(table["layers"][0]["shape"])
     assert w[f"{first}.weight_kif"].shape[0] == 3
-    text = (out / "README.md").read_text()
+    text = (out / "README.md").read_text(encoding="utf-8")
     assert "weights per group: stem 8, b1 4, b2 4, b3 4, b4 4, b5 8" in text and "no channels to remove" in text
 
 
@@ -164,7 +164,7 @@ def test_the_script_writes_the_package_of_an_exported_run(tmp_path, fake_ssd_run
     assert r.returncode == 0, r.stderr[-3000:]
     ref = np.load(out / "reference.npz")
     assert ref["x"].shape[0] == 3 and ref["cls"].shape[0] == 3
-    assert json.loads((out / "layers.json").read_text())["notes"]["final_compression"] == "applied"
+    assert json.loads((out / "layers.json").read_text(encoding="utf-8"))["notes"]["final_compression"] == "applied"
 
 
 def test_the_weights_in_the_package_are_on_their_grid(tmp_path, fake_ssd_run):

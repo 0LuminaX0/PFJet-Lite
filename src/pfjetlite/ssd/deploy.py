@@ -130,16 +130,16 @@ def write_package(model, cfg, notes: dict, inputs: torch.Tensor, out_dir: str | 
     for k in ref:
         if not np.array_equal(ref[k], again[k]):
             raise RuntimeError(f"model_final.pt does not reproduce its outputs ({k}): not writing a broken package")
-    (out_dir / "config.yaml").write_text(yaml.safe_dump(cfg.to_dict(), sort_keys=False))
+    (out_dir / "config.yaml").write_text(yaml.safe_dump(cfg.to_dict(), sort_keys=False), encoding="utf-8")
     table = layer_table(model)
     summary = {"notes": notes, **(extra or {}), "total": table["total"],
                "reference": {"events": int(x.shape[0]), "input_shape": list(x.shape[1:]),
                              "outputs": {k: list(v.shape) for k, v in ref.items()}}}
     (out_dir / "layers.json").write_text(json.dumps({**summary, "layers": table["layers"], "lanes": table["lanes"]},
-                                                    indent=2, default=float))
+                                                    indent=2, default=float), encoding="utf-8")
     np.savez_compressed(out_dir / "weights.npz", **weight_arrays(model))
     np.savez_compressed(out_dir / "reference.npz", x=x.cpu().numpy(), **ref)
-    (out_dir / "README.md").write_text(readme(cfg, summary, table))
+    (out_dir / "README.md").write_text(readme(cfg, summary, table), encoding="utf-8")
     return summary
 
 
