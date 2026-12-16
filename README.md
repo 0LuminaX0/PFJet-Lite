@@ -65,8 +65,8 @@ src/pfjetlite/
   train/       configuration helpers, seeding, provenance
 scripts/       command-line entry points (below)
 configs/       one YAML file per model in the paper, plus two smoke tests
-checkpoints/   214 trained runs: config, per-epoch metrics, summary, provenance and model.pt; index.csv lists them
-tests/         pytest suite (data, model, evaluators, conversion, pruning export)
+checkpoints/   216 trained runs: config, per-epoch metrics, summary, provenance and model.pt; index.csv lists them
+tests/         pytest suite (data, model, evaluators, conversion, pruning export, feature distillation)
 third_party/   pquantml.patch: the changes to PQuantML this project builds on
 assets/        the images of this README
 ```
@@ -142,6 +142,9 @@ Train in this order, since later runs start from earlier ones (`compress.init`, 
    write `final-small.pt`, the network without its pruned channels.
 8. `ssd-p-hw-x050-mixed-w4b1to4-kd-j-fixed-e50-fscale`: 4-bit weights in blocks 1–4 of the half-width network. Its
    header shows the setting for 4-bit data lanes as well.
+9. `ssd-p-hw-x035-q8-kd-j-fixed-pdp40-feature`: the pruned 0.35× network with spatial attention distillation of the
+   backbone output added (`distill.feature_weight=1`); its control sets `distill.feature_weight=0`. See
+   `configs/ssd-p-hw-x035-q8-kd-j-fixed-pdp40-feature.yaml`.
 
 Settings can be overridden on the command line as `section.key=value`. Seeds 1 and 2 add
 `run.seed=1 run.name=<name>-s1`, and a compressed run then also starts from the matching float seed with
@@ -193,7 +196,8 @@ parameters, bit operations and validation mAP. A run's name lists its settings:
 | `pdp40`, `pdp50`, `pdp60`, … | 40, 50, 60 … % of the pointwise channels pruned with PDP |
 | `e50`, `e100` | 50 or 100 epochs of quantization-aware training |
 | `early10` | 10-bit activations before the second pooling layer |
-| `s1`, `s2` | seed 1 or 2; no suffix is seed 0 |
+| `feature`, `control` | spatial attention distillation added to the output distillation, or the same run without it |
+| `s0`, `s1`, `s2` | seed 0, 1 or 2; no suffix is seed 0 |
 
 `model.pt` is the checkpoint with the best validation mAP (`best`). For pruned runs it is the exported network
 (`final-small`), and for float runs trained before BatchNorm recalibration it is `last-bn`. Nine runs ship their
