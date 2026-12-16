@@ -112,7 +112,7 @@ This scores the shipped `model.pt` with the standard AP and with PFJet-SSD's own
 from pfjetlite.ssd.export import load_exported_ssd
 
 model, cfg, info = load_exported_ssd("checkpoints/ssd-p-hw-x050-q8-kd-j-fixed-pdp50")  # eval mode
-loc, cls, reg = model(x)   # x: (batch, 3, 352, 480), scaled as cfg.data.norm says
+loc, cls, reg = model(x)   # x: (batch, 3, 340, 360), scaled as cfg.data.norm says
 ```
 
 `pfjetlite.ssd.data.make_ssd_dataset` builds inputs with the right scaling, and `scripts/evaluate.py` shows the whole
