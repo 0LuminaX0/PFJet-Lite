@@ -48,7 +48,8 @@ it within 0.004 with 8 times fewer parameters.
 | 0.5× width | 31,245 | 1.9e10 | 0.915 ± 0.003 | 0.911 ± 0.002 |
 | **0.5× width, 4-bit weights in blocks 1–4** | 31,245 | 1.3e10 | 0.915 ± 0.002 | 0.911 ± 0.002 |
 | **0.5× width, pruned 50 % (main model)** | 13,180 | 9.0e9 | 0.907 ± 0.002 | 0.904 ± 0.001 |
-| 0.35× width, pruned 40 %, 10-bit early lanes, 100 epochs | 9,799 | 7.0e9 | 0.904 ± 0.006 | 0.901 ± 0.007 |
+| **0.35× width, pruned 40 %, 100 epochs (target A)** | 9,785 | 6.3e9 | 0.908 ± 0.004 | 0.905 ± 0.005 |
+| **0.25× width, pruned 60 %, 100 epochs (target B)** | 4,198 | 2.9e9 | 0.872 ± 0.019 | 0.868 ± 0.019 |
 | 0.15× width | 4,577 | 2.7e9 | 0.860 ± 0.010 | 0.856 ± 0.010 |
 
 Standard mAP over top, W/Z and Higgs jets, mean ± sd over three seeds. Validation: 12,000 events. Test: 90,000
@@ -64,7 +65,7 @@ src/pfjetlite/
   train/       configuration helpers, seeding, provenance
 scripts/       command-line entry points (below)
 configs/       one YAML file per model in the paper, plus two smoke tests
-checkpoints/   203 trained runs: config, per-epoch metrics, summary, provenance and model.pt; index.csv lists them
+checkpoints/   214 trained runs: config, per-epoch metrics, summary, provenance and model.pt; index.csv lists them
 tests/         pytest suite (data, model, evaluators, conversion, pruning export)
 third_party/   pquantml.patch: the changes to PQuantML this project builds on
 assets/        the images of this README
@@ -135,8 +136,10 @@ Train in this order, since later runs start from earlier ones (`compress.init`, 
 4. `ssd-p-hw-x050`, `ssd-p-hw-x035`, `ssd-p-hw-x025`, `ssd-p-hw-x015`: the narrow floats.
 5. `ssd-p-hw-q8-nodb`: Q4b, 8-bit at full width.
 6. `ssd-p-hw-x0{50,35,25,15}-q8-kd-j-fixed-e50`: the narrow 8-bit networks.
-7. `ssd-p-hw-x050-q8-kd-j-fixed-pdp50`, `ssd-p-hw-x035-q8-kd-j-fixed-pdp40`, `ssd-p-hw-x035-q8-kd-j-fixed-pdp40-early10-e100`:
-   the pruned networks. They write `final-small.pt`, the network without its pruned channels.
+7. `ssd-p-hw-x050-q8-kd-j-fixed-pdp50`, `ssd-p-hw-x035-q8-kd-j-fixed-pdp40`, `ssd-p-hw-x035-q8-kd-j-fixed-pdp40-e100`
+   (target A), `ssd-p-hw-x025-q8-kd-j-fixed-pdp60-e100` (target B), and
+   `ssd-p-hw-x035-q8-kd-j-fixed-pdp40-early10-e100` (10-bit early lanes, for comparison): the pruned networks. They
+   write `final-small.pt`, the network without its pruned channels.
 8. `ssd-p-hw-x050-mixed-w4b1to4-kd-j-fixed-e50-fscale`: 4-bit weights in blocks 1–4 of the half-width network. Its
    header shows the setting for 4-bit data lanes as well.
 
@@ -187,7 +190,7 @@ parameters, bit operations and validation mAP. A run's name lists its settings:
 | `nodb` | DropBlock off during quantization-aware training |
 | `kd-j` | distilled from the float teacher J-hw |
 | `fixed` | activation ranges calibrated once and then fixed |
-| `pdp50` | 50 % of the pointwise channels pruned with PDP |
+| `pdp40`, `pdp50`, `pdp60`, … | 40, 50, 60 … % of the pointwise channels pruned with PDP |
 | `e50`, `e100` | 50 or 100 epochs of quantization-aware training |
 | `early10` | 10-bit activations before the second pooling layer |
 | `s1`, `s2` | seed 1 or 2; no suffix is seed 0 |
