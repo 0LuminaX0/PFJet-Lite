@@ -1,0 +1,14 @@
+PFJet-Lite
+Copyright 2026 Andrii Negrub, Kenza Hassayoune, Nada El Ghannouchi
+
+The code is licensed under the Apache License, Version 2.0 (LICENSE). The trained models in checkpoints/ and the
+images in assets/ are licensed under Creative Commons Attribution 4.0 International (LICENSE-CC-BY-4.0).
+
+This project includes or builds on the following work:
+
+- PQuantML (https://github.com/cern-nextgen/PQuantML), Apache License 2.0, copyright its authors.
+  third_party/pquantml.patch modifies PQuantML's source; the files it changes are listed in the patch.
+- The Jet-SSD dataset (A. A. Pol et al., Zenodo record 4883651, doi:10.5281/zenodo.4883651), CC BY 4.0. The models
+  in checkpoints/ were trained on it, and the event in assets/event.png is taken from it.
+- PFJet-SSD (A. A. Pol et al., Mach. Learn.: Sci. Technol. 3 (2022) 025016) and Jet-SSD (arXiv:2105.05785): the
+  network, its loss and its evaluator are reimplemented here.

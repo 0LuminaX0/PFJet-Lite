@@ -1,0 +1,2375 @@
+diff --git a/pyproject.toml b/pyproject.toml
+index 0f9868f..380d381 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -22,7 +22,7 @@ classifiers = [
+   "Topic :: Software Development :: Libraries :: Python Modules",
+ ]
+ dynamic = [ "version" ]
+-dependencies = [ "hgq2", "keras>=3", "optuna", "pydantic>=2", "pyyaml>=6.0.1", "quantizers>=1.1" ]
++dependencies = [ "hgq2", "keras>=3", "optuna", "pydantic>=2", "pyyaml>=6.0.1", "quantizers>=1.1,<2" ]
+ optional-dependencies.all = [ "pytest>=8.4", "tensorflow>=2.17,<=2.20", "torch>=2.6" ]
+ optional-dependencies.tensorflow = [ "tensorflow>=2.17,<=2.20" ]
+ optional-dependencies.test = [ "pytest>=8.4" ]
+diff --git a/src/pquant/configs/config_ap.yaml b/src/pquant/configs/config_ap.yaml
+index 147da56..7438768 100644
+--- a/src/pquant/configs/config_ap.yaml
++++ b/src/pquant/configs/config_ap.yaml
+@@ -25,6 +25,7 @@ quantization_parameters:
+   use_high_granularity_quantization: false
+   use_real_tanh: false
+   use_relu_multiplier: false
++  use_hccs: false
+   use_symmetric_quantization: false
+   overflow_mode_parameters: SAT
+   overflow_mode_data: SAT
+diff --git a/src/pquant/configs/config_autosparse.yaml b/src/pquant/configs/config_autosparse.yaml
+index 08aff9d..b5e2107 100644
+--- a/src/pquant/configs/config_autosparse.yaml
++++ b/src/pquant/configs/config_autosparse.yaml
+@@ -28,6 +28,7 @@ quantization_parameters:
+   use_high_granularity_quantization: false
+   use_real_tanh: false
+   use_relu_multiplier: false
++  use_hccs: false
+   use_symmetric_quantization: false
+   overflow_mode_parameters: SAT
+   overflow_mode_data: SAT
+diff --git a/src/pquant/configs/config_cs.yaml b/src/pquant/configs/config_cs.yaml
+index 2ce042f..857b7e1 100644
+--- a/src/pquant/configs/config_cs.yaml
++++ b/src/pquant/configs/config_cs.yaml
+@@ -24,6 +24,7 @@ quantization_parameters:
+   use_high_granularity_quantization: false
+   use_real_tanh: false
+   use_relu_multiplier: false
++  use_hccs: false
+   use_symmetric_quantization: false
+   overflow_mode_parameters: SAT
+   overflow_mode_data: SAT
+diff --git a/src/pquant/configs/config_dst.yaml b/src/pquant/configs/config_dst.yaml
+index 6e072e4..f062061 100644
+--- a/src/pquant/configs/config_dst.yaml
++++ b/src/pquant/configs/config_dst.yaml
+@@ -26,6 +26,7 @@ quantization_parameters:
+   use_high_granularity_quantization: false
+   use_real_tanh: false
+   use_relu_multiplier: false
++  use_hccs: false
+   use_symmetric_quantization: false
+   overflow_mode_parameters: SAT
+   overflow_mode_data: SAT
+diff --git a/src/pquant/configs/config_fitcompress.yaml b/src/pquant/configs/config_fitcompress.yaml
+index 560d009..79de6b8 100644
+--- a/src/pquant/configs/config_fitcompress.yaml
++++ b/src/pquant/configs/config_fitcompress.yaml
+@@ -23,6 +23,7 @@ quantization_parameters:
+   use_high_granularity_quantization: false
+   use_real_tanh: false
+   use_relu_multiplier: false
++  use_hccs: false
+   use_symmetric_quantization: false
+   overflow_mode_parameters: SAT
+   overflow_mode_data: SAT
+diff --git a/src/pquant/configs/config_mdmm.yaml b/src/pquant/configs/config_mdmm.yaml
+index 72e30d7..9eb18bc 100644
+--- a/src/pquant/configs/config_mdmm.yaml
++++ b/src/pquant/configs/config_mdmm.yaml
+@@ -35,6 +35,7 @@ quantization_parameters:
+   use_high_granularity_quantization: false
+   use_real_tanh: false
+   use_relu_multiplier: false
++  use_hccs: false
+   use_symmetric_quantization: false
+   overflow_mode_parameters: SAT
+   overflow_mode_data: SAT
+diff --git a/src/pquant/configs/config_pdp.yaml b/src/pquant/configs/config_pdp.yaml
+index 9cdd2ac..a7f4919 100644
+--- a/src/pquant/configs/config_pdp.yaml
++++ b/src/pquant/configs/config_pdp.yaml
+@@ -26,6 +26,7 @@ quantization_parameters:
+   use_high_granularity_quantization: false
+   use_real_tanh: false
+   use_relu_multiplier: false
++  use_hccs: false
+   overflow_mode_parameters: SAT
+   overflow_mode_data: SAT
+   round_mode: RND
+diff --git a/src/pquant/configs/config_wanda.yaml b/src/pquant/configs/config_wanda.yaml
+index a4a27f8..9805a91 100644
+--- a/src/pquant/configs/config_wanda.yaml
++++ b/src/pquant/configs/config_wanda.yaml
+@@ -28,6 +28,7 @@ quantization_parameters:
+   use_high_granularity_quantization: false
+   use_real_tanh: false
+   use_relu_multiplier: false
++  use_hccs: false
+   use_symmetric_quantization: false
+   overflow_mode_parameters: SAT
+   overflow_mode_data: SAT
+diff --git a/src/pquant/core/hyperparameter_optimization.py b/src/pquant/core/hyperparameter_optimization.py
+index e11e627..ba3e4cd 100644
+--- a/src/pquant/core/hyperparameter_optimization.py
++++ b/src/pquant/core/hyperparameter_optimization.py
+@@ -101,6 +101,11 @@ class PQConfig(BaseModel):
+     def load_from_config(cls, config):
+         pruning_section = config.get("pruning_parameters", {})
+         pruning_method = pruning_section.get("pruning_method")
++        methods = [m for m in constants.PRUNING_MODEL_REGISTRY if m is not None]
++        if pruning_method not in constants.PRUNING_MODEL_REGISTRY:
++            raise ValueError(f"pruning_parameters.pruning_method {pruning_method!r} is not one of {methods}")
++        if pruning_method is None and pruning_section.get("enable_pruning"):
++            raise ValueError(f"pruning_parameters.enable_pruning needs a pruning_method, one of {methods}")
+         pruning_model_cls = constants.PRUNING_MODEL_REGISTRY[pruning_method]
+ 
+         return cls(
+diff --git a/src/pquant/core/keras/layers.py b/src/pquant/core/keras/layers.py
+index 782eaae..70375aa 100644
+--- a/src/pquant/core/keras/layers.py
++++ b/src/pquant/core/keras/layers.py
+@@ -1718,6 +1718,8 @@ class PQMultiheadAttention(keras.layers.Layer):
+         self.kdim = kdim if kdim is not None else embed_dim
+         self.vdim = vdim if vdim is not None else embed_dim
+         self.approximate_softmax = approximate_softmax
++        if config.quantization_parameters.use_hccs:
++            raise NotImplementedError("use_hccs is not supported by the Keras backend")
+         self.scale = self.head_dim**-0.5
+         self.enable_quantization = config.quantization_parameters.enable_quantization
+         self.use_hgq = config.quantization_parameters.use_high_granularity_quantization
+@@ -2184,13 +2186,56 @@ def _copy_kernel_and_bias(new_layer, layer):
+         new_layer._bias.assign(layer.bias)
+ 
+ 
++_CHAIN_ERROR = (
++    "add_compression_layers (keras) rebuilds the model by feeding each layer the previous layer's output, so it "
++    "only supports a linear chain of single-input layers with one model input and one output. {detail} Branching "
++    "graphs (skip connections, merges, multiple outputs, shared layers) would be silently rewired."
++)
++
++
++def _chain_layers(model):
++    """The model's layers in order, after checking they form a linear chain from model.inputs[0] to model.outputs[0]."""
++    if len(model.inputs) != 1 or len(model.outputs) != 1:
++        raise NotImplementedError(
++            _CHAIN_ERROR.format(detail=f"Got {len(model.inputs)} inputs and {len(model.outputs)} outputs.")
++        )
++    body = [layer for layer in model.layers if not isinstance(layer, keras.layers.InputLayer)]
++    prev = model.inputs[0]
++    for layer in body:
++        try:
++            inp = layer.input
++        except (AttributeError, ValueError, RuntimeError) as e:  # e.g. a layer called more than once
++            raise NotImplementedError(_CHAIN_ERROR.format(detail=f"Layer '{layer.name}': {e}")) from e
++        if isinstance(inp, (list, tuple, dict)) or inp is not prev:
++            raise NotImplementedError(
++                _CHAIN_ERROR.format(detail=f"Layer '{layer.name}' does not consume the previous layer's output.")
++            )
++        prev = layer.output
++    if prev is not model.outputs[0]:
++        raise NotImplementedError(_CHAIN_ERROR.format(detail="The last layer's output is not the model output."))
++    return body
++
++
++def _copy_batchnorm_weights(new_layer, layer):
++    """Carry trained gamma/beta and moving statistics over to the PQ replacement (it is built from initialisers)."""
++    if layer.scale:
++        new_layer.gamma.assign(layer.gamma)
++    if layer.center:
++        new_layer.beta.assign(layer.beta)
++    new_layer.moving_mean.assign(layer.moving_mean)
++    new_layer.moving_variance.assign(layer.moving_variance)
++
++
+ def add_compression_layers(model, config, input_shape=None):
+     # Pruning algorithms assume channels_first format
+-    # Creates a new functional model from model, replacing certain layers with compressed / quantized variants
+-    x = model.layers[0].output
++    # Creates a new functional model from model, replacing certain layers with compressed / quantized variants.
++    # Start from the model input (not layers[0]): keras.Sequential does not list its InputLayer, and its first real
++    # layer used to be skipped.
++    body = _chain_layers(model)
++    x = model.inputs[0]
+     quantize_input = config.quantization_parameters.quantize_input
+     quantize_output = config.quantization_parameters.quantize_output
+-    for layer in model.layers[1:]:
++    for layer in body:
+         act = None
+         if isinstance(layer, DepthwiseConv2D):
+             new_layer = PQDepthwiseConv2d(
+@@ -2353,6 +2398,8 @@ def add_compression_layers(model, config, input_shape=None):
+                 _set_quantization_bits_activations(config, layer, new_layer)
+                 new_layer.build(x.shape)
+                 x = new_layer(x)
++            else:
++                x = layer(x)
+         elif isinstance(layer, AveragePooling2D):
+             if config.quantization_parameters.enable_quantization:
+                 new_layer = PQAvgPool2d(
+@@ -2365,6 +2412,8 @@ def add_compression_layers(model, config, input_shape=None):
+                 _set_quantization_bits_activations(config, layer, new_layer)
+                 new_layer.build(x.shape)
+                 x = new_layer(x)
++            else:
++                x = layer(x)
+         elif isinstance(layer, (BatchNormalization)):
+             if config.quantization_parameters.enable_quantization:
+                 new_layer = PQBatchNormalization(
+@@ -2387,6 +2436,7 @@ def add_compression_layers(model, config, input_shape=None):
+                 )
+                 _set_quantization_bits_activations(config, layer, new_layer)
+                 new_layer.build(x.shape)
++                _copy_batchnorm_weights(new_layer, layer)
+                 x = new_layer(x)
+             else:
+                 x = layer(x)
+diff --git a/src/pquant/core/torch/activations.py b/src/pquant/core/torch/activations.py
+index 4d49c7b..c232090 100644
+--- a/src/pquant/core/torch/activations.py
++++ b/src/pquant/core/torch/activations.py
+@@ -110,6 +110,7 @@ class PQActivation(nn.Module):
+             granularity=self.config.quantization_parameters.granularity,
+             block_size=self.block_size,
+             dynamic_data_mode=self.dynamic_data_mode,
++            i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+         )
+         self.input_quantizer = Quantizer(
+             k=self.k_input,
+@@ -124,6 +125,7 @@ class PQActivation(nn.Module):
+             granularity=self.config.quantization_parameters.granularity,
+             block_size=self.block_size,
+             dynamic_data_mode=self.dynamic_data_mode,
++            i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+         )
+         if self.use_hgq:
+             self.input_quantizer.quantizer.build(input_shape)
+@@ -338,6 +340,7 @@ class PQSoftmax(nn.Module):
+                 place="datalane",
+                 block_size=self.block_size,
+                 dynamic_data_mode=self.dynamic_data_mode,
++                i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+             )
+ 
+         self.input_quantizer = _data_quantizer(self.k_input, self.i_input, self.f_input)
+diff --git a/src/pquant/core/torch/convert_to_onnx.py b/src/pquant/core/torch/convert_to_onnx.py
+index 1601b73..fe6ccfd 100644
+--- a/src/pquant/core/torch/convert_to_onnx.py
++++ b/src/pquant/core/torch/convert_to_onnx.py
+@@ -42,6 +42,7 @@ from onnx import TensorProto
+ os.environ["KERAS_BACKEND"] = "torch"  # must be set before any keras/pquant import
+ 
+ from pquant.core.torch.activations import PQActivation  # noqa: E402
++from pquant.core.torch.hccs import HCCSLearned  # noqa: E402
+ from pquant.core.torch.layers import (  # noqa: E402
+     PQAvgPool1d,
+     PQAvgPool2d,
+@@ -52,9 +53,20 @@ from pquant.core.torch.layers import (  # noqa: E402
+     PQDense,
+     PQLayerNorm,
+     PQMultiheadAttention,
++    _FoldedLayerBase,
+ )
+ from pquant.core.torch.quantizer import Quantizer  # noqa: E402
+ 
++
++def _refuse_unfolded(model):
++    """A fused BatchNorm layer stores the unfolded weight until apply_final_compression: exporting it would drop
++    the BatchNorm without a word."""
++    modules = model.named_modules()
++    pending = [name for name, m in modules if isinstance(m, _FoldedLayerBase) and not m._final_compression_done]
++    if pending:
++        raise ValueError(f"call apply_final_compression before exporting the fused BatchNorm layers {pending}")
++
++
+ # ---------------------------------------------------------------------------
+ # QONNX Quant node
+ # ---------------------------------------------------------------------------
+@@ -822,10 +834,10 @@ def _add_mha(module, prefix, q_input, k_input, v_input, nodes, initializers, qua
+     value names so downstream getitem(mha, 0) / getitem(mha, 1) work in the FX
+     converter.
+ 
+-    Note: if ``approximate_softmax=True`` the module uses a polynomial
+-    approximation in PyTorch, but ONNX has no equivalent standard op — a plain
+-    ``Softmax`` node is emitted instead.
++    Note: an attention layer built with ``use_hccs`` is not exported yet.
+     """
++    if isinstance(module.softmax, HCCSLearned):
++        raise NotImplementedError("ONNX export: an attention layer with an HCCSLearned softmax is not supported yet")
+     H = module.num_heads
+     head_dim = module.head_dim
+     E = module.embed_dim
+@@ -921,7 +933,7 @@ def _add_mha(module, prefix, q_input, k_input, v_input, nodes, initializers, qua
+         )
+         nodes.extend(q_nodes)
+ 
+-    # --- Softmax (dim=-1); approximate_softmax falls back to standard Softmax in ONNX ---
++    # --- Softmax (dim=-1) ---
+     attn_w_name = f"{prefix}_attn_weights"
+     nodes.append(oh.make_node("Softmax", inputs=[current], outputs=[attn_w_name], axis=-1))
+     current = attn_w_name
+@@ -1001,10 +1013,85 @@ def _add_mha(module, prefix, q_input, k_input, v_input, nodes, initializers, qua
+ # ---------------------------------------------------------------------------
+ 
+ 
++HCCS_DOMAIN = "aie4ml"
++HCCS_OP = "HCCSSoftmax"
++_HCCS_ATTRIBUTES = ("B", "S", "Dmax", "param_sets", "inv_shift", "use_clb", "axis")
++
++
++def _add_hccs(module, prefix, current, nodes, initializers, quant_fn):
++    """An HCCSLearned as aie4ml imports it: its input lane, then per head one ``aie4ml.HCCSSoftmax`` carrying that
++    head's integers (the importer takes one parameter set per node) followed by the output lane."""
++    if not str(module.mode).startswith("uint8"):
++        raise ValueError(f"ONNX export: aie4ml's HCCS softmax emits uint8, this module runs mode {module.mode!r}")
++
++    def lane(q, name, src):
++        k, i, f = q.get_quantization_bits()
++        overflow = getattr(q, "overflow", "SAT")
++        new_nodes, out = quant_fn(f"{prefix}_{name}", src, q.round_mode, k, i, f, initializers, overflow_mode=overflow)
++        nodes.extend(new_nodes)
++        return out
++
++    current = lane(module.input_quantizer, "in", current)
++    params = module.export_params()
++    heads = module.num_heads
++    sources = [current]
++    if heads > 1:
++        sizes = f"{prefix}_head_sizes"
++        initializers.append(onh.from_array(np.ones(heads, dtype=np.int64), name=sizes))
++        sources = [f"{prefix}_head{h}" for h in range(heads)]
++        nodes.append(oh.make_node("Split", inputs=[current, sizes], outputs=sources, axis=1))
++    outputs = []
++    for h in range(heads):
++        probs = f"{prefix}_p{h}"
++        nodes.append(
++            oh.make_node(
++                HCCS_OP,
++                inputs=[sources[h]],
++                outputs=[probs],
++                name=f"{prefix}_softmax{h}",
++                domain=HCCS_DOMAIN,
++                axis=-1,
++                B=[int(params["B"][h])],
++                S=[int(params["S"][h])],
++                Dmax=[int(params["DMAX"][h])],
++                param_sets=1,
++                inv_shift=int(module.inv_shift),
++                use_clb=int(str(module.mode).endswith("_clb")),
++            )
++        )
++        outputs.append(lane(module.output_quantizer, f"out{h}", probs))
++    if heads == 1:
++        return outputs[0]
++    nodes.append(oh.make_node("Concat", inputs=outputs, outputs=[f"{prefix}_out"], axis=1))
++    return f"{prefix}_out"
++
++
++def _attach_hccs_function(model_proto, opset):
++    """The body of ``aie4ml.HCCSSoftmax``, a plain Softmax: onnxruntime runs the file, aie4ml lowers the node to HCCS."""
++    if not any(n.domain == HCCS_DOMAIN and n.op_type == HCCS_OP for n in model_proto.graph.node):
++        return
++    softmax = oh.make_node("Softmax", ["X"], ["Y"], name="softmax")
++    softmax.attribute.append(onnx.AttributeProto(name="axis", ref_attr_name="axis", type=onnx.AttributeProto.INT))
++    function = oh.make_function(
++        HCCS_DOMAIN,
++        HCCS_OP,
++        ["X"],
++        ["Y"],
++        [softmax],
++        opset_imports=[oh.make_opsetid("", opset)],
++        attributes=list(_HCCS_ATTRIBUTES),
++    )
++    model_proto.functions.append(function)
++    model_proto.opset_import.append(oh.make_opsetid(HCCS_DOMAIN, 1))
++    model_proto.ir_version = max(model_proto.ir_version, 8)  # model-local functions
++
++
+ def _emit_module(
+     module, prefix, current, nodes, initializers, quant_fn, use_qonnx, store_integer_weights, integer_ops=False
+ ):
+     """Emit ONNX nodes for a single PQuant or standard torch.nn module."""
++    if isinstance(module, HCCSLearned):
++        return _add_hccs(module, prefix, current, nodes, initializers, quant_fn)
+     if isinstance(module, PQDense):
+         return _add_dense(
+             module, prefix, current, nodes, initializers, quant_fn, use_qonnx, store_integer_weights, integer_ops
+@@ -1258,6 +1345,7 @@ def convert_to_onnx(
+     Returns:
+         The constructed onnx.ModelProto.
+     """
++    _refuse_unfolded(model)
+     model.eval()
+     quant_fn = _quant_node if use_qonnx else functools.partial(_qdq_node, include_clip=include_clip)
+ 
+@@ -1292,6 +1380,7 @@ def convert_to_onnx(
+         opset_imports.append(oh.make_opsetid("qonnx.custom_op.general", 1))
+     model_proto = oh.make_model(graph, opset_imports=opset_imports)
+     model_proto.ir_version = 6
++    _attach_hccs_function(model_proto, opset)
+ 
+     onnx.checker.check_model(model_proto)
+     onnx.save(model_proto, output_path)
+@@ -1490,6 +1579,7 @@ class _PQTracer(_fx.Tracer):
+         PQAvgPool2d,
+         PQMultiheadAttention,
+         PQActivation,
++        HCCSLearned,
+         Quantizer,
+     )
+ 
+@@ -1516,6 +1606,7 @@ def convert_to_onnx_fx(
+ 
+     Args match convert_to_onnx() exactly; see that function for parameter docs.
+     """
++    _refuse_unfolded(model)
+     model.eval()
+     quant_fn = _quant_node if use_qonnx else functools.partial(_qdq_node, include_clip=include_clip)
+ 
+@@ -1615,6 +1706,9 @@ def convert_to_onnx_fx(
+                 # Store tuple so operator.getitem(node, 0/1) resolves correctly.
+                 node_to_name[node] = (out_name, avg_attn_name)
+             else:
++                masked = any(a is not None for a in (*node.args[1:], *node.kwargs.values()))
++                if isinstance(mod, HCCSLearned) and masked:
++                    raise NotImplementedError("ONNX export: aie4ml.HCCSSoftmax takes no key mask")
+                 current = _emit_module(
+                     mod,
+                     mod_prefix,
+@@ -1788,6 +1882,7 @@ def convert_to_onnx_fx(
+         opset_imports.append(oh.make_opsetid("qonnx.custom_op.general", 1))
+     model_proto = oh.make_model(onnx_graph, opset_imports=opset_imports)
+     model_proto.ir_version = 6
++    _attach_hccs_function(model_proto, opset)
+ 
+     onnx.checker.check_model(model_proto)
+     onnx.save(model_proto, output_path)
+diff --git a/src/pquant/core/torch/distillers.py b/src/pquant/core/torch/distillers.py
+index dcb11ca..878e472 100644
+--- a/src/pquant/core/torch/distillers.py
++++ b/src/pquant/core/torch/distillers.py
+@@ -2,7 +2,7 @@ from __future__ import annotations
+ 
+ import os
+ import tempfile
+-from collections.abc import Callable, Iterable
++from collections.abc import Callable, Iterable, Sequence
+ 
+ import torch
+ import torch.nn as nn
+@@ -11,12 +11,13 @@ import torch.utils.data
+ 
+ from pquant.core.torch.layers import (
+     PQWeightBiasBase,
++    call_post_round_functions,
+     get_model_losses,
+     post_epoch_functions,
+     post_pretrain_functions,
+-    post_round_functions,
+     pre_epoch_functions,
+     pre_finetune_functions,
++    save_weights_functions,
+ )
+ 
+ 
+@@ -32,6 +33,62 @@ def pq_layer_names(model: nn.Module) -> list[str]:
+     return [name for name, m in model.named_modules() if isinstance(m, PQWeightBiasBase)]
+ 
+ 
++def _unwrap_single(batch):
++    """collate_fn for per-batch cache files (batch_size=1). Module level so spawn-based workers can pickle it."""
++    return batch[0]
++
++
++class _CPUShuffle(torch.utils.data.Sampler):
++    """Random order drawn on the CPU from the global CPU RNG (seedable with torch.manual_seed).
++
++    torch's RandomSampler fails under torch.set_default_device("cuda") (randperm on CUDA with a CPU generator),
++    and passing an explicit CPU generator to the DataLoader fails there too (its base seed is drawn on CUDA).
++    """
++
++    def __init__(self, n: int) -> None:
++        self.n = n
++
++    def __len__(self) -> int:
++        return self.n
++
++    def __iter__(self):
++        return iter(torch.randperm(self.n, device="cpu").tolist())
++
++
++def _cache_loader(dataset: torch.utils.data.Dataset, shuffle: bool, workers: int) -> torch.utils.data.DataLoader:
++    return torch.utils.data.DataLoader(
++        dataset,
++        batch_size=1,
++        sampler=_CPUShuffle(len(dataset)) if shuffle else None,
++        num_workers=workers,
++        collate_fn=_unwrap_single,
++    )
++
++
++def _map_tensors(obj, fn):
++    """Apply ``fn`` to every tensor in nested tuples, lists and dicts (a layer call's args and kwargs)."""
++    if isinstance(obj, torch.Tensor):
++        return fn(obj)
++    if isinstance(obj, (tuple, list)):
++        return type(obj)(_map_tensors(o, fn) for o in obj)
++    if isinstance(obj, dict):
++        return {k: _map_tensors(v, fn) for k, v in obj.items()}
++    return obj
++
++
++class _StopForward(Exception):
++    """Raised from a hook once the needed activation is captured, to skip the rest of a forward pass."""
++
++
++def _save_modes(model: nn.Module) -> dict[nn.Module, bool]:
++    return {m: m.training for m in model.modules()}
++
++
++def _restore_modes(modes: dict[nn.Module, bool]) -> None:
++    for m, training in modes.items():  # pre-order, so children overwrite what a parent's .train() propagated
++        m.train(training)
++
++
+ class CachedDataset(torch.utils.data.Dataset):
+     """Per-batch cache backed by files in a temporary directory.
+ 
+@@ -60,16 +117,23 @@ class LayerwiseDistiller:
+     For each layer, all student parameters are frozen except that layer's,
+     and the layer is trained to match the teacher's outputs at that point.
+ 
++    The student layer is always fed the *student's own* upstream activations (never the teacher's), so teacher and
++    student may differ upstream of the layer, including in width (e.g. a skip-free decoder block distilled from a
++    U-Net block that receives a concatenated skip). Frozen modules are kept in ``eval()`` mode so their BatchNorm
++    statistics do not move; only the distilled layer runs in train mode.
++
+     Args:
+         teacher: Reference model. Will be set to eval() and
+                  gradients disabled during distillation.
+         student: PQuantML model.
+         loss_fn: Loss function between student and teacher activations.
+         precompute_layer_inputs: If True, run one pass over the dataloader at
+-                       the start of ``distill_layer``, capturing the teacher
+-                       layer's input and output. Pairs
+-                       are saved to a temporary directory on disk. All epoch loops
+-                       then call ``student_layer(layer_input)`` directly, skipping the full model forward entirely.
++                       the start of ``distill_layer``, capturing the student
++                       layer's input (from the frozen student) and the teacher
++                       layer's output. Pairs are saved to a temporary directory on
++                       disk. All epoch loops then call ``student_layer(layer_input)``
++                       directly, skipping the full model forward entirely. Valid
++                       because everything upstream of the layer is frozen.
+         prefetch_workers: Number of DataLoader worker processes used to
+                        prefetch cached batches from disk when
+                        ``precompute_layer_inputs=True``.
+@@ -102,50 +166,54 @@ class LayerwiseDistiller:
+     def precompute_layer_io(
+         self,
+         teacher_layer: nn.Module,
++        student_layer: nn.Module,
+         dataloader: Iterable,
+         cache_dir: str,
+     ) -> torch.utils.data.DataLoader:
+-        """Cache ``(layer_input, layer_output)``.
++        """Cache ``((student_layer_args, student_layer_kwargs), teacher_layer_output)`` per batch.
+ 
+-        Runs one teacher pass and one frozen student pass per batch, saving
+-        each pair. Returns a DataLoader which uses this saved data.
++        Runs the teacher up to ``teacher_layer`` and the frozen, eval-mode student up to ``student_layer`` (the rest
++        of each forward pass is skipped). The student layer's whole call is kept (e.g. a padding mask, or an attention
++        layer's key and value), so the replay runs the layer as the full model does. Returns a DataLoader over the
++        saved pairs.
+         """
+-        teacher_captured_data: dict[str, torch.Tensor] = {}
+-
+-        def teacher_post(m: nn.Module, inp: tuple, out: torch.Tensor) -> None:
+-            teacher_output = out[0] if isinstance(out, tuple) else out
+-            teacher_captured_data["out"] = teacher_output.detach().cpu()
++        captured: dict = {}
+ 
+-        def teacher_pre(m: nn.Module, inp: tuple) -> None:
+-            teacher_captured_data["inp"] = inp[0].detach().cpu()
++        def teacher_post(m: nn.Module, inp: tuple, out) -> None:
++            captured["out"] = (out[0] if isinstance(out, tuple) else out).detach().cpu()
++            raise _StopForward
+ 
+-        teacher_output_hook = teacher_layer.register_forward_hook(teacher_post)
+-        teacher_input_hook = teacher_layer.register_forward_pre_hook(teacher_pre)
++        def student_pre(m: nn.Module, args: tuple, kwargs: dict) -> None:
++            captured["inp"] = _map_tensors((tuple(args), dict(kwargs)), lambda t: t.detach().cpu())
++            raise _StopForward
+ 
++        h_t = teacher_layer.register_forward_hook(teacher_post)
++        h_s = student_layer.register_forward_pre_hook(student_pre, with_kwargs=True)
++        modes = _save_modes(self.student)
++        self.student.eval()
++        self.teacher.eval()
+         n_batches = 0
+         try:
+             with torch.no_grad():
+                 for x, _ in dataloader:
+                     if self.device is not None:
+                         x = x.to(self.device)
+-                    self.teacher(x)
+-                    torch.save(
+-                        (teacher_captured_data["inp"], teacher_captured_data["out"]),
+-                        os.path.join(cache_dir, f"{n_batches:08d}.pt"),
+-                    )
++                    captured.clear()
++                    for model in (self.teacher, self.student):
++                        try:
++                            model(x)
++                        except _StopForward:
++                            pass
++                    if "out" not in captured or "inp" not in captured:
++                        raise RuntimeError("teacher or student layer was not reached during the forward pass")
++                    torch.save((captured["inp"], captured["out"]), os.path.join(cache_dir, f"{n_batches:08d}.pt"))
+                     n_batches += 1
+         finally:
+-            teacher_output_hook.remove()
+-            teacher_input_hook.remove()
+-
+-        dataset = CachedDataset(cache_dir, n_batches)
+-        return torch.utils.data.DataLoader(
+-            dataset,
+-            batch_size=1,
+-            shuffle=True,
+-            num_workers=self.prefetch_workers,
+-            collate_fn=lambda b: b[0],
+-        )
++            h_t.remove()
++            h_s.remove()
++            _restore_modes(modes)
++
++        return _cache_loader(CachedDataset(cache_dir, n_batches), shuffle=True, workers=self.prefetch_workers)
+ 
+     def val_layer_loss(
+         self,
+@@ -157,6 +225,7 @@ class LayerwiseDistiller:
+ 
+         Always runs a full model forward pass with hooks — the val dataset is
+         never cached to disk, avoiding large intermediate feature map storage.
++        The student's train/eval modes are restored afterwards.
+         """
+         t_captured: dict[str, torch.Tensor] = {}
+         s_captured: dict[str, torch.Tensor] = {}
+@@ -170,6 +239,7 @@ class LayerwiseDistiller:
+         h_t = teacher_layer.register_forward_hook(teacher_post)
+         h_s = student_layer.register_forward_hook(student_hook)
+ 
++        modes = _save_modes(self.student)
+         self.student.eval()
+         batch_losses: list[float] = []
+         try:
+@@ -183,7 +253,7 @@ class LayerwiseDistiller:
+         finally:
+             h_t.remove()
+             h_s.remove()
+-            self.student.train()
++            _restore_modes(modes)
+ 
+         return sum(batch_losses) / len(batch_losses)
+ 
+@@ -227,27 +297,32 @@ class LayerwiseDistiller:
+         """
+         teacher_layer = get_module(self.teacher, teacher_layer_name)
+         student_layer = get_module(self.student, student_layer_name)
++        self.teacher.eval()
+ 
+-        # Freeze everything except the target layer (skip non-float params
+-        # like bool pruning masks which cannot require gradients)
++        # Freeze everything except the target layer. Membership is by identity, not by name prefix ("dec1" must not
++        # unfreeze "dec10"). Non-float params (e.g. bool pruning masks) cannot require gradients and are skipped.
++        target = {id(p) for p in student_layer.parameters()}
+         frozen: dict[str, bool] = {}
+         for name, param in self.student.named_parameters():
+             if not param.is_floating_point():
+                 continue
+             frozen[name] = param.requires_grad
+-            param.requires_grad_(name.startswith(student_layer_name))
++            param.requires_grad_(id(param) in target)
+ 
+-        optimizer = optimizer_factory(student_layer.parameters())
++        optimizer = optimizer_factory([p for p in student_layer.parameters() if p.requires_grad])
+ 
+         tmpdir = None
+         hooks = []
+         epoch_losses: list[float] = []
+-        self.student.train()
++        modes = _save_modes(self.student)
++        # Frozen modules in eval (BatchNorm statistics stay fixed); only the distilled layer trains.
++        self.student.eval()
++        student_layer.train()
+ 
+         try:
+             if self.precompute_layer_inputs:
+                 tmpdir = tempfile.TemporaryDirectory(prefix="ldistil_", dir=self.cache_dir or os.getcwd())
+-                dataloader = self.precompute_layer_io(teacher_layer, dataloader, self.device, tmpdir.name)
++                dataloader = self.precompute_layer_io(teacher_layer, student_layer, dataloader, tmpdir.name)
+             else:
+                 teacher_out: dict[str, torch.Tensor] = {}
+                 student_out: dict[str, torch.Tensor] = {}
+@@ -270,10 +345,11 @@ class LayerwiseDistiller:
+                 batch_losses: list[float] = []
+ 
+                 if self.precompute_layer_inputs:
+-                    for t_in, t_out in dataloader:
++                    for (s_args, s_kwargs), t_out in dataloader:
+                         if self.device is not None:
+-                            t_in, t_out = t_in.to(self.device), t_out.to(self.device)
+-                        raw = student_layer(t_in)
++                            s_args, s_kwargs = _map_tensors((s_args, s_kwargs), lambda t: t.to(self.device))
++                            t_out = t_out.to(self.device)
++                        raw = student_layer(*s_args, **s_kwargs)
+                         s_out = raw[0] if isinstance(raw, tuple) else raw
+                         loss = self.loss_fn(s_out, t_out)
+                         optimizer.zero_grad()
+@@ -311,6 +387,7 @@ class LayerwiseDistiller:
+             for name, param in self.student.named_parameters():
+                 if name in frozen:
+                     param.requires_grad_(frozen[name])
++            _restore_modes(modes)
+ 
+         return epoch_losses
+ 
+@@ -377,16 +454,17 @@ class ModelDistiller:
+     """
+     Knowledge distillation at the model output level.
+ 
+-    The teacher's logits are used as soft targets for the student via KL
+-    divergence loss. Because the teacher (16 raw classes) and student (10
+-    merged classes) have different output sizes, a raw-to-merged mapping
+-    tensor is used to collapse the teacher logits to 10 classes before
+-    computing the loss.
++    The teacher's logits are used as soft targets for the student via the KL divergence
++    ``KL(p_teacher || p_student)`` (forward KL, as in Hinton et al.). Logits may be ``(N, C)`` (classification) or
++    ``(N, C, *spatial)`` (dense prediction); the class dimension is always dim 1.
++
++    Pixels (or samples) whose label equals ``ignore_index`` are excluded from *every* term, and optional
++    ``class_weights`` weight every term by the ground-truth class of each pixel, with the same weighted-mean
++    reduction as ``F.cross_entropy(weight=...)``.
+ 
+     Args:
+-        teacher: Full-precision reference model (16-class output). Set to
+-                 eval() with gradients disabled.
+-        student: Student model (10-class output).
++        teacher: Full-precision reference model. Set to eval() with gradients disabled.
++        student: Student model.
+         teacher_transform: Optional callable applied to teacher logits before
+                        the distillation loss is computed. Use this to map
+                        teacher outputs to the student's output space, e.g. to
+@@ -394,14 +472,13 @@ class ModelDistiller:
+                        as-is (teacher and student must then have matching output
+                        shapes).
+         loss_fn:       Which distillation loss to use. One of:
+-                       ``"kl_ce"`` (default) — ``alpha * KL(student || teacher)
++                       ``"kl_ce"`` (default) — ``alpha * T^2 * KL(teacher || student)
+                        + (1 - alpha) * CE(student, labels)`` with temperature
+                        scaling. Classic Hinton et al. formulation.
+                        ``"kl"`` — KL divergence only, no hard label term.
+-                       Useful when ground-truth labels are unavailable or noisy.
++                       Labels are then only used for ``ignore_index`` / ``class_weights``.
+                        ``"mse"`` — mean squared error directly on the logits,
+-                       no temperature scaling. Simpler baseline; equivalent to
+-                       KL under a uniform teacher distribution.
++                       no temperature scaling.
+         temperature:   Softmax temperature for soft targets (default 4.0).
+                        Only used by ``"kl_ce"`` and ``"kl"``.
+         alpha:         Weight of the KL distillation loss (default 0.7).
+@@ -409,11 +486,11 @@ class ModelDistiller:
+                        hard cross-entropy loss. Only used by ``"kl_ce"``.
+         precompute_teacher_outputs: If True (default), run a single inference
+                        pass of the teacher over the entire dataset before
+-                       distillation begins, caching transformed teacher logits
+-                       to disk. All epoch loops then
+-                       use this cached loader and never call the teacher again.
+-                       Set to False only when the dataloader uses stochastic
+-                       augmentations that must remain live during training.
++                       distillation begins, caching ``(x, teacher_logits, y)``
++                       to disk. All epoch loops then use this cached loader and
++                       never call the teacher again. Batch composition is then
++                       fixed and no data augmentation is possible; set to False
++                       to run the teacher online on every (augmented) batch.
+         prefetch_workers: Number of DataLoader worker processes used to
+                        prefetch cached batches from disk when
+                        ``precompute_teacher_outputs=True``. Defaults to 2.
+@@ -421,6 +498,8 @@ class ModelDistiller:
+                        when ``precompute_teacher_outputs=True``. Defaults to
+                        the current working directory. Avoid ``/tmp`` on Linux
+                        as it is typically a RAM-backed ``tmpfs``.
++        ignore_index:  Label value excluded from all loss terms (default -1, as before).
++        class_weights: Optional per-class weights (length C) applied to the KL, CE and MSE terms.
+     """
+ 
+     LOSS_FN_OPTIONS = ("kl_ce", "kl", "mse")
+@@ -438,6 +517,8 @@ class ModelDistiller:
+         precompute_teacher_outputs: bool = True,
+         prefetch_workers: int = 2,
+         cache_dir: str | None = None,
++        ignore_index: int = -1,
++        class_weights: torch.Tensor | Sequence[float] | None = None,
+     ):
+         if loss_fn not in self.LOSS_FN_OPTIONS:
+             raise ValueError(f"loss_fn must be one of {self.LOSS_FN_OPTIONS}, got '{loss_fn}'")
+@@ -453,6 +534,8 @@ class ModelDistiller:
+         self.prefetch_workers = prefetch_workers
+         self.cache_dir = cache_dir
+         self.device = device
++        self.ignore_index = ignore_index
++        self.class_weights = None if class_weights is None else torch.as_tensor(class_weights, dtype=torch.float32)
+         self.teacher.eval()
+         for p in self.teacher.parameters():
+             p.requires_grad_(False)
+@@ -478,22 +561,52 @@ class ModelDistiller:
+                 )
+                 n_batches += 1
+ 
+-        dataset = CachedDataset(cache_dir, n_batches)
+-        return torch.utils.data.DataLoader(
+-            dataset,
+-            batch_size=1,
+-            shuffle=shuffle,
+-            num_workers=self.prefetch_workers,
+-            collate_fn=lambda b: b[0],
+-        )
+-
+-    def kl_divergence(self, student_logits: torch.Tensor, teacher_merged: torch.Tensor) -> torch.Tensor:
+-        _, C, _, _ = student_logits.shape
+-        flat_s = student_logits.permute(0, 2, 3, 1).reshape(-1, C)
+-        flat_t = teacher_merged.permute(0, 2, 3, 1).reshape(-1, C)
++        return _cache_loader(CachedDataset(cache_dir, n_batches), shuffle=shuffle, workers=self.prefetch_workers)
++
++    # ---- losses ------------------------------------------------------------------------------------------------
++    @staticmethod
++    def _flatten_logits(logits: torch.Tensor) -> torch.Tensor:
++        """(N, C, *spatial) or (N, C) -> (N * prod(spatial), C)."""
++        C = logits.shape[1]
++        return logits.movedim(1, -1).reshape(-1, C)
++
++    def _pixel_weights(self, labels: torch.Tensor | None, n: int, device) -> torch.Tensor | None:
++        """Per-pixel weights from ignore_index and class_weights; None means uniform (plain mean)."""
++        if labels is None or labels.is_floating_point():  # only class indices mask: not soft or regression targets
++            return None
++        flat = labels.reshape(-1)
++        if flat.numel() != n:
++            if self.class_weights is None and self.loss_fn != "kl_ce":  # e.g. one-hot labels: "kl" / "mse" need none
++                return None
++            raise ValueError(f"labels have {flat.numel()} elements for {n} logit vectors")
++        valid = flat != self.ignore_index
++        if self.class_weights is None:
++            return None if bool(valid.all()) else valid.float()
++        cw = self.class_weights.to(device)
++        safe = torch.where(valid, flat, torch.zeros_like(flat)).long()
++        return cw[safe] * valid.float()
++
++    @staticmethod
++    def _weighted_mean(values: torch.Tensor, weights: torch.Tensor | None) -> torch.Tensor:
++        if weights is None:
++            return values.mean()
++        return (values * weights).sum() / weights.sum().clamp_min(torch.finfo(values.dtype).tiny)
++
++    def kl_divergence(
++        self, student_logits: torch.Tensor, teacher_merged: torch.Tensor, labels: torch.Tensor | None = None
++    ) -> torch.Tensor:
++        """T^2 * KL(teacher || student), averaged over (valid, optionally class-weighted) pixels."""
++        flat_s = self._flatten_logits(student_logits)
++        flat_t = self._flatten_logits(teacher_merged)
+         log_p_s = F.log_softmax(flat_s / self.T, dim=1)
+-        p_t = F.softmax(flat_t / self.T, dim=1)
+-        return F.kl_div(log_p_s, p_t, reduction="batchmean") * (self.T**2)
++        log_p_t = F.log_softmax(flat_t / self.T, dim=1)
++        per_pixel = F.kl_div(log_p_s, log_p_t, reduction="none", log_target=True).sum(dim=1)
++        w = self._pixel_weights(labels, per_pixel.numel(), per_pixel.device)
++        return self._weighted_mean(per_pixel, w) * (self.T**2)
++
++    def cross_entropy(self, student_logits: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
++        weight = None if self.class_weights is None else self.class_weights.to(student_logits.device)
++        return F.cross_entropy(student_logits, labels, weight=weight, ignore_index=self.ignore_index)
+ 
+     def loss_kl_ce(
+         self,
+@@ -501,26 +614,30 @@ class ModelDistiller:
+         teacher_logits: torch.Tensor,
+         labels: torch.Tensor,
+     ) -> torch.Tensor:
+-        """alpha * KL(student || teacher) + (1 - alpha) * CE(student, labels)."""
+-        kl_loss = self.kl_divergence(student_logits, teacher_logits)
+-        ce_loss = F.cross_entropy(student_logits, labels, ignore_index=-1)
++        """alpha * T^2 * KL(teacher || student) + (1 - alpha) * CE(student, labels)."""
++        kl_loss = self.kl_divergence(student_logits, teacher_logits, labels)
++        ce_loss = self.cross_entropy(student_logits, labels)
+         return self.alpha * kl_loss + (1 - self.alpha) * ce_loss
+ 
+     def loss_kl(
+         self,
+         student_logits: torch.Tensor,
+         teacher_logits: torch.Tensor,
++        labels: torch.Tensor | None = None,
+     ) -> torch.Tensor:
+-        """KL divergence only, no hard label term."""
+-        return self.kl_divergence(student_logits, teacher_logits)
++        """KL divergence only, no hard label term (labels only mask / weight pixels)."""
++        return self.kl_divergence(student_logits, teacher_logits, labels)
+ 
+     def loss_mse(
+         self,
+         student_logits: torch.Tensor,
+         teacher_logits: torch.Tensor,
++        labels: torch.Tensor | None = None,
+     ) -> torch.Tensor:
+-        """MSE directly on logits, no temperature scaling."""
+-        return F.mse_loss(student_logits, teacher_logits)
++        """MSE directly on logits, no temperature scaling (masked / weighted like the other terms)."""
++        per_pixel = (self._flatten_logits(student_logits) - self._flatten_logits(teacher_logits)).pow(2).mean(dim=1)
++        w = self._pixel_weights(labels, per_pixel.numel(), per_pixel.device)
++        return self._weighted_mean(per_pixel, w)
+ 
+     def compute_loss(
+         self,
+@@ -531,9 +648,16 @@ class ModelDistiller:
+         if self.loss_fn == "kl_ce":
+             return self.loss_kl_ce(student_logits, teacher_logits, labels)
+         elif self.loss_fn == "kl":
+-            return self.loss_kl(student_logits, teacher_logits)
++            return self.loss_kl(student_logits, teacher_logits, labels)
+         else:  # mse
+-            return self.loss_mse(student_logits, teacher_logits)
++            return self.loss_mse(student_logits, teacher_logits, labels)
++
++    # ---- loops ---------------------------------------------------------------------------------------------------
++    def _teacher_logits(self, x: torch.Tensor) -> torch.Tensor:
++        self.teacher.eval()
++        with torch.no_grad():
++            logits = self.teacher(x)
++            return self.teacher_transform(logits) if self.teacher_transform else logits
+ 
+     def run_val_epoch(
+         self,
+@@ -557,8 +681,7 @@ class ModelDistiller:
+                     x, y = batch
+                     if self.device is not None:
+                         x, y = x.to(self.device), y.to(self.device)
+-                    teacher_logits = self.teacher(x)
+-                    teacher_logits = self.teacher_transform(teacher_logits) if self.teacher_transform else teacher_logits
++                    teacher_logits = self._teacher_logits(x)
+                 student_logits = self.student(x)
+                 loss = self.compute_loss(student_logits, teacher_logits, y)
+                 batch_losses.append(loss.item())
+@@ -582,9 +705,7 @@ class ModelDistiller:
+                 x, y = batch
+                 if self.device is not None:
+                     x, y = x.to(self.device), y.to(self.device)
+-                with torch.no_grad():
+-                    teacher_logits = self.teacher(x)
+-                    teacher_logits = self.teacher_transform(teacher_logits) if self.teacher_transform else teacher_logits
++                teacher_logits = self._teacher_logits(x)
+ 
+             student_logits = self.student(x)
+             loss = self.compute_loss(student_logits, teacher_logits, y)
+@@ -603,12 +724,17 @@ class ModelDistiller:
+         optimizer: torch.optim.Optimizer,
+         val_dataloader: Iterable | None = None,
+         epoch_callback: Callable[[int, float, float | None], None] | None = None,
++        loss_function: Callable | None = None,
++        input_shape: tuple | None = None,
+     ) -> list[float]:
+         """
+         Run model distillation following the PQuantML training pipeline.
+ 
++        The stage hooks (pre/post epoch, post-pretrain, weight saving, rewinding, post-round, pre-finetune) are
++        called exactly as in ``pquant.core.torch.train.train_model``.
++
+         Args:
+-            dataloader:       Dataloader provided by user.
++            dataloader:       Dataloader provided by user, yielding ``(x, y)``.
+             optimizer:        Optimizer for student parameters.
+             val_dataloader:   Optional validation dataloader. When provided, a
+                               no-grad eval pass is run after every training epoch
+@@ -618,16 +744,33 @@ class ModelDistiller:
+                               ``(epoch, train_loss, val_loss)`` where
+                               ``val_loss`` is ``None`` when no ``val_dataloader``
+                               is given.
++            loss_function:    Passed to ``post_pretrain_functions`` (needed by FITCompress).
++            input_shape:      Passed to ``post_pretrain_functions`` (needed by FITCompress).
+ 
+         Returns:
+             List of per-epoch mean training losses.
+         """
+         training_parameters = self.pq_config.training_parameters
++        original_loader = dataloader  # (x, y) batches, for the post-pretrain hooks
+ 
+         tmpdir = None
+         tmpdir_val = None
+         epoch_losses: list[float] = []
+         global_epoch = 0
++        self.teacher.eval()
++
++        def one_epoch(e: int, total: int) -> None:
++            nonlocal global_epoch
++            pre_epoch_functions(self.student, e, total)
++            mean_loss = self.run_epoch(dataloader, optimizer)
++            epoch_losses.append(mean_loss)
++            val_loss: float | None = None
++            if val_dataloader is not None:
++                val_loss = self.run_val_epoch(val_dataloader)
++            post_epoch_functions(self.student, e, total)
++            if epoch_callback is not None:
++                epoch_callback(global_epoch, mean_loss, val_loss)
++            global_epoch += 1
+ 
+         try:
+             if self._precompute_teacher_outputs:
+@@ -638,45 +781,27 @@ class ModelDistiller:
+                     val_dataloader = self.precompute_teacher_outputs(val_dataloader, tmpdir_val.name, shuffle=False)
+ 
+             for e in range(training_parameters.pretraining_epochs):
+-                pre_epoch_functions(self.student, e, training_parameters.pretraining_epochs)
+-                mean_loss = self.run_epoch(dataloader, optimizer)
+-                epoch_losses.append(mean_loss)
+-                post_epoch_functions(self.student, e, training_parameters.pretraining_epochs)
+-                val_loss: float | None = None
+-                if val_dataloader is not None:
+-                    val_loss = self.run_val_epoch(val_dataloader)
+-                if epoch_callback is not None:
+-                    epoch_callback(global_epoch, mean_loss, val_loss)
+-                global_epoch += 1
+-
+-            post_pretrain_functions(self.student, self.pq_config, train_loader=dataloader)
++                one_epoch(e, training_parameters.pretraining_epochs)
++
++            post_pretrain_functions(
++                self.student,
++                self.pq_config,
++                train_loader=original_loader,
++                loss_function=loss_function,
++                input_shape=input_shape,
++            )
+ 
+-            for _ in range(training_parameters.rounds):
++            for r in range(training_parameters.rounds):
+                 for e in range(training_parameters.epochs):
+-                    pre_epoch_functions(self.student, e, training_parameters.epochs)
+-                    mean_loss = self.run_epoch(dataloader, optimizer)
+-                    epoch_losses.append(mean_loss)
+-                    post_epoch_functions(self.student, e, training_parameters.epochs)
+-                    val_loss = None
+-                    if val_dataloader is not None:
+-                        val_loss = self.run_val_epoch(val_dataloader)
+-                    if epoch_callback is not None:
+-                        epoch_callback(global_epoch, mean_loss, val_loss)
+-                    global_epoch += 1
+-                post_round_functions(self.student)
++                    if r == 0 and training_parameters.save_weights_epoch == e:
++                        save_weights_functions(self.student)
++                    one_epoch(e, training_parameters.epochs)
++                if training_parameters.epochs > 0:
++                    call_post_round_functions(self.student, training_parameters.rewind, training_parameters.rounds, r)
+ 
+             pre_finetune_functions(self.student)
+             for e in range(training_parameters.fine_tuning_epochs):
+-                pre_epoch_functions(self.student, e, training_parameters.fine_tuning_epochs)
+-                mean_loss = self.run_epoch(dataloader, optimizer)
+-                epoch_losses.append(mean_loss)
+-                val_loss = None
+-                if val_dataloader is not None:
+-                    val_loss = self.run_val_epoch(val_dataloader)
+-                if epoch_callback is not None:
+-                    epoch_callback(global_epoch, mean_loss, val_loss)
+-                post_epoch_functions(self.student, e, training_parameters.fine_tuning_epochs)
+-                global_epoch += 1
++                one_epoch(e, training_parameters.fine_tuning_epochs)
+         finally:
+             if tmpdir is not None:
+                 tmpdir.cleanup()
+diff --git a/src/pquant/core/torch/hccs.py b/src/pquant/core/torch/hccs.py
+new file mode 100644
+index 0000000..1eba683
+--- /dev/null
++++ b/src/pquant/core/torch/hccs.py
+@@ -0,0 +1,543 @@
++from __future__ import annotations
++
++import math
++from typing import Literal
++
++import torch
++import torch.nn as nn
++import torch.nn.functional as F
++
++from pquant.core.constants import DynamicDataMode
++from pquant.core.torch.quantizer import Quantizer
++
++MAX_SCORE_SUM = 32767
++
++#: Output paths of the aie4ml ``softmax_i8`` kernel (see :func:`hccs_normalize_scores`).
++Mode = Literal["int16_div", "int16_clb", "uint8_div", "uint8_clb"]
++_MODES = ("int16_div", "int16_clb", "uint8_div", "uint8_clb")
++
++# power-of-two reciprocals: the outputs are exact fixed point (int16 x 2**-15, uint8 x 2**-8)
++_I16_TO_UNIT = 1.0 / 32768.0
++_U8_TO_UNIT = 1.0 / 256.0
++
++
++def _validate_mode(mode: str) -> None:
++    if mode not in _MODES:
++        raise ValueError(f"Unsupported mode '{mode}'. Expected one of {_MODES}.")
++
++
++def default_inv_shift(mode: Mode) -> int:
++    """The kernel's default reciprocal fractional bits: 0 for int16 outputs, 15 for uint8."""
++    _validate_mode(mode)
++    return 0 if mode.startswith("int16") else 15
++
++
++def score_budget(n_keys: int) -> int:
++    """Largest ``B`` for rows of ``n_keys`` keys: the int16 score sum has to hold ``n_keys`` of them."""
++    return max(1, MAX_SCORE_SUM // int(n_keys))
++
++
++def min_row_sum(mode: Mode = "int16_div", inv_shift: int | torch.Tensor | None = None) -> int | torch.Tensor:
++    """Smallest row sum the kernel needs for its reciprocal to fit int16 (``inv_shift``: an int or a scalar tensor)."""
++    _validate_mode(mode)
++    s = default_inv_shift(mode) if inv_shift is None else inv_shift
++    if mode == "int16_div":
++        return 1 << s
++    if mode == "int16_clb":
++        return 1
++    if mode == "uint8_div":
++        return -(-(255 << s) // 32767)
++    return 1 << (torch.clamp(s - 7, min=0) if torch.is_tensor(s) else max(s - 7, 0))
++
++
++def score_floor(
++    n_keys: int,
++    B: int | torch.Tensor,
++    mode: Mode = "int16_div",
++    inv_shift: int | torch.Tensor | None = None,
++) -> int | torch.Tensor:
++    """Smallest tail score ``B - S * DMAX`` that keeps the row sum at :func:`min_row_sum`, at least 1."""
++    n_keys = int(n_keys)
++    if n_keys <= 0:
++        raise ValueError(f"n_keys must be > 0, got {n_keys}")
++    if n_keys == 1:
++        return torch.ones_like(B) if torch.is_tensor(B) else 1
++    zmin = min_row_sum(mode, inv_shift)
++    if torch.is_tensor(B):
++        return torch.clamp(torch.ceil((zmin - B) / (n_keys - 1)), min=1.0)
++    return max(1, -(-(int(zmin) - int(B)) // (n_keys - 1)))
++
++
++def _as_head_vector(x: torch.Tensor, n_head: int, name: str, dtype: torch.dtype) -> torch.Tensor:
++    v = torch.as_tensor(x, dtype=dtype).view(-1)
++    if v.numel() != n_head:
++        raise ValueError(f"{name} must have exactly {n_head} values, got {v.numel()}. Head remapping is disabled.")
++    return v
++
++
++def quantize_logits_with_shift(logits: torch.Tensor, shift_eff: int | torch.Tensor) -> torch.Tensor:
++    """Saturating int8 quantization after multiplying by ``2**shift_eff``."""
++    if torch.is_tensor(shift_eff):
++        scale = torch.pow(torch.tensor(2.0, device=logits.device), shift_eff.to(torch.float32))
++    else:
++        scale = float(1 << int(shift_eff))
++    x_scaled = torch.round(logits * scale)
++    x_scaled = torch.clamp(x_scaled, -128.0, 127.0)
++    return x_scaled.to(torch.int8)
++
++
++def quantize_logits_scaled(logits: torch.Tensor, scale: torch.Tensor) -> torch.Tensor:
++    """Saturating int8 quantization ``clamp(round(logits * scale))`` for a real ``scale``."""
++    return torch.clamp(torch.round(logits * scale), -128.0, 127.0).to(torch.int8)
++
++
++def _floor_log2(z: torch.Tensor) -> torch.Tensor:
++    """Exact ``floor(log2 z)`` for int32 ``z >= 1``."""
++    k = torch.floor(torch.log2(z.to(torch.float32))).to(torch.int32)
++    k = torch.where(torch.bitwise_right_shift(z, k + 1) > 0, k + 1, k)
++    return torch.where(torch.bitwise_right_shift(z, k) == 0, k - 1, k)
++
++
++def hccs_normalize_scores(
++    scores: torch.Tensor, mode: Mode = "int16_div", inv_shift: int | torch.Tensor | None = None
++) -> torch.Tensor:
++    """Normalize int16 scores along the last dim as the aie4ml kernel does for ``mode``; floats in [0, 1]."""
++    _validate_mode(mode)
++    s = default_inv_shift(mode) if inv_shift is None else inv_shift
++    Z = torch.clamp_min(scores.sum(dim=-1, keepdim=True).to(torch.int32), 1)
++    sc = scores.to(torch.int32)
++    if mode == "int16_div":
++        inv = torch.clamp((32767 << s) // Z, max=32767)
++        out = torch.clamp(torch.bitwise_right_shift(sc * inv, s), -32768, 32767).to(torch.int16)
++        return out.to(torch.float32) * _I16_TO_UNIT
++
++    k = _floor_log2(Z)
++    if mode == "uint8_div":
++        inv = torch.clamp((255 << s) // Z, max=32767)
++        out = torch.clamp(torch.bitwise_right_shift(sc * inv, s), 0, 255).to(torch.uint8)
++        return out.to(torch.float32) * _U8_TO_UNIT
++    if mode == "uint8_clb":
++        inv = torch.bitwise_left_shift(torch.tensor(255, device=Z.device, dtype=torch.int32), torch.clamp(s - k, min=0))
++        out = torch.clamp(torch.bitwise_right_shift(sc * inv, s), 0, 255).to(torch.uint8)
++        return out.to(torch.float32) * _U8_TO_UNIT
++
++    inv = torch.bitwise_right_shift(torch.tensor(32767, device=Z.device, dtype=torch.int32), k)
++    out = torch.clamp(sc * inv, -32768, 32767).to(torch.int16)
++    return out.to(torch.float32) * _I16_TO_UNIT
++
++
++def _ramp_scores(d: torch.Tensor, Bm: torch.Tensor, Sm: torch.Tensor, Dm: torch.Tensor) -> torch.Tensor:
++    """int16 scores ``B - S * min(d, DMAX)`` of uint8 distances ``d`` to the row max."""
++    d = torch.minimum(d, Dm)
++    d_i16 = d.to(torch.int16)
++    d8 = torch.where(d_i16 < 128, d_i16, d_i16 - 256).to(torch.int8)  # read as int8, as the kernel's lane does
++    score32 = Bm + d8.to(torch.int32) * (-Sm)
++    return torch.clamp(score32, min=-32768, max=32767).to(torch.int16)
++
++
++def hccs_forward_per_head(
++    attn_weights: torch.Tensor,
++    B_per_head: torch.Tensor,
++    S_per_head: torch.Tensor,
++    DMAX_per_head: torch.Tensor,
++    shift_per_head: torch.Tensor | None,
++    mode: Mode = "int16_div",
++    inv_shift: int | torch.Tensor | None = None,
++    valid_mask: torch.Tensor | None = None,
++    renorm_after_mask: bool = True,
++    scale_per_head: torch.Tensor | None = None,
++) -> torch.Tensor:
++    """HCCS attention weights for ``attn_weights`` ``[B, H, Tq, Tk]`` with per-head params ``[H]``. The logits are
++    quantized to int8 with ``scale_per_head`` when given, else with ``2**shift_per_head``. Keys outside ``valid_mask``
++    get zero weight (rows are renormalized if ``renorm_after_mask``)."""
++    _validate_mode(mode)
++    if attn_weights.ndim != 4:
++        raise ValueError(f"attn_weights must be rank-4 [B,H,Tq,Tk], got shape {tuple(attn_weights.shape)}")
++
++    _, n_head, _, _ = attn_weights.shape
++    Bv = _as_head_vector(B_per_head, n_head, "B_per_head", torch.int32)
++    Sv = _as_head_vector(S_per_head, n_head, "S_per_head", torch.int32)
++    Dv = _as_head_vector(DMAX_per_head, n_head, "DMAX_per_head", torch.uint8)
++    shape = [1, n_head, 1, 1]
++    dev = attn_weights.device
++
++    Bm = Bv.view(shape).to(dev, torch.int32)
++    Sm = Sv.view(shape).to(dev, torch.int32)
++    Dm = Dv.view(shape).to(dev, torch.uint8)
++
++    if scale_per_head is not None:
++        Sc = _as_head_vector(scale_per_head, n_head, "scale_per_head", torch.float32)
++        x_int8 = quantize_logits_scaled(attn_weights, Sc.view(shape).to(dev))
++    elif shift_per_head is not None:
++        Sh = _as_head_vector(shift_per_head, n_head, "shift_per_head", torch.int32)
++        x_int8 = quantize_logits_with_shift(attn_weights, Sh.view(shape).to(dev, torch.int32))
++    else:
++        raise ValueError("hccs_forward_per_head: pass shift_per_head or scale_per_head")
++
++    if valid_mask is not None:
++        if valid_mask.shape != attn_weights.shape:
++            raise ValueError(
++                f"valid_mask shape must match attn_weights exactly, got {tuple(valid_mask.shape)} "
++                f"vs {tuple(attn_weights.shape)}"
++            )
++        x_int8 = torch.where(valid_mask, x_int8, torch.full_like(x_int8, -128))
++
++    # as uint8 the difference is the exact distance to the row max
++    mu = x_int8.max(dim=-1, keepdim=True).values.to(torch.uint8)
++    scores = _ramp_scores(mu - x_int8.to(torch.uint8), Bm, Sm, Dm)
++    probs = hccs_normalize_scores(scores, mode=mode, inv_shift=inv_shift)
++
++    if valid_mask is not None:
++        probs = probs * valid_mask.to(probs.dtype)
++        if renorm_after_mask:
++            probs = probs / torch.clamp_min(probs.sum(dim=-1, keepdim=True), 1e-12)
++
++    return probs
++
++
++def _check_rank4(attn_weights: torch.Tensor) -> None:
++    if attn_weights.ndim != 4:
++        raise ValueError(f"attn_weights must be rank-4 [B,H,Tq,Tk], got shape {tuple(attn_weights.shape)}")
++
++
++def _round_ste(x: torch.Tensor) -> torch.Tensor:
++    """Straight-through round: forward rounds, backward is identity."""
++    return x + (torch.round(x) - x).detach()
++
++
++def _clamp_ste(x: torch.Tensor, lo: float, hi: float) -> torch.Tensor:
++    """Straight-through clamp: forward clamps, backward is identity."""
++    return x + (x.clamp(lo, hi) - x).detach()
++
++
++def hccs_kernel_ebops(mode: str, num_heads: int, n_keys: int, n_queries: int | None = None) -> float:
++    """EBOPs of the kernel for ``num_heads x n_queries x n_keys`` attention weights: a 7 x 7 bit product per key for
++    the ramp, plus 16 x 16 per key and per row for the reciprocal in the ``*_div`` modes."""
++    n_queries = n_keys if n_queries is None else int(n_queries)
++    div = str(mode).endswith("_div")
++    per_key = 49.0 + (256.0 if div else 0.0)
++    per_row = 256.0 if div else 0.0
++    return float(num_heads * n_queries) * (float(n_keys) * per_key + per_row)
++
++
++def _native_out_bits(mode):
++    """(k, i, f) of the kernel's own output: uint8 x 2**-8 or int16 x 2**-15."""
++    return (0.0, 0.0, 8.0) if str(mode).startswith("uint8") else (1.0, 0.0, 15.0)
++
++
++def _pq_data_lane(config, k, i, f, dynamic=None):
++    """A PQuant data lane from the config; ``dynamic`` overrides its dynamic_data_mode (False: never, True: training)."""
++    qp = config.quantization_parameters
++    mode = qp.dynamic_data_mode
++    if dynamic is not None:
++        mode = DynamicDataMode.TRAINING if dynamic else DynamicDataMode.NEVER
++    return Quantizer(
++        k=torch.tensor(float(k)),
++        i=torch.tensor(float(i)),
++        f=torch.tensor(float(f)),
++        overflow=qp.overflow_mode_data,
++        round_mode=qp.round_mode,
++        is_heterogeneous=qp.use_high_granularity_quantization,
++        is_data=True,
++        hgq_gamma=qp.hgq_gamma,
++        place="datalane",
++        dynamic_data_mode=mode,
++        i_decay=qp.dynamic_data_i_decay,
++    )
++
++
++def _as_config(config):
++    if config is None:
++        raise ValueError("HCCSLearned: a PQuant config is required, it builds the input and output lanes")
++    if isinstance(config, dict):
++        from pquant.core.hyperparameter_optimization import PQConfig
++
++        config = PQConfig.load_from_config(config)
++    return config
++
++
++class HCCSLearned(nn.Module):
++    """Head-Calibrated Clipped-Linear Softmax for QAT: a clipped linear ramp per head, trained by gradient descent.
++
++    The forward returns the integer kernel's output (:func:`hccs_forward_per_head`) bit for bit and takes its gradient
++    from a smooth surrogate. Per head, ``log2_slope`` (ramp slope per logit unit) and ``log2_tail`` (score of the
++    clipped keys) train; keep them out of weight decay (:func:`hccs_parameters`). ``log2_scale`` is a buffer that
++    mirrors the fractional bits of ``input_quantizer``, a PQuant data lane built from ``config`` (keep it at
++    ``k + i + f <= 8``: its codes are the kernel's int8 codes). ``output_quantizer`` is pinned at the kernel's own
++    output format unless ``out_quant_bits`` is given.
++
++    The first forward seeds the ramp (``auto_seed``), or use :meth:`cold`; until seeded the module is ``F.softmax``.
++    ``max_keys`` is the longest row the parameters fit (taken from the first batch when not given); longer rows are
++    refused. :meth:`export_params` gives the integers for deployment. The module takes PQSoftmax's place in an
++    attention layer: ``mha.softmax = HCCSLearned(mha.num_heads, config)``.
++    """
++
++    slope_ratio0 = 0.35
++    tail_ratio0 = 0.05
++    _log2_max_S = math.log2(127.0)  # S = sigma / a <= 127
++
++    def __init__(
++        self,
++        num_heads: int,
++        config,
++        mode: Mode = "int16_div",
++        inv_shift: int | None = None,
++        renorm_after_mask: bool = True,
++        max_keys: int | None = None,
++        auto_seed: bool = True,
++        log2_scale_range: tuple[float, float] = (-6.0, 10.0),
++        in_quant_bits: tuple | None = None,
++        out_quant_bits: tuple | None = None,
++    ) -> None:
++        super().__init__()
++        self.num_heads = num_heads
++        self.mode = mode
++        self.inv_shift = default_inv_shift(mode) if inv_shift is None else int(inv_shift)
++        self.renorm_after_mask = renorm_after_mask
++        # checkpointed key length (0: not known yet), mirrored in the Python int max_keys
++        self.register_buffer("_max_keys", torch.tensor(0, dtype=torch.long))
++        self.max_keys = None
++        if max_keys is not None:
++            self._set_max_keys(max_keys)
++        # checkpointed flag, mirrored in a Python bool for forward
++        self.register_buffer("_initialized", torch.tensor(False))
++        self._ready = False
++        # tensor copy for forward (torch.compile)
++        self.register_buffer("_inv_shift", torch.tensor(self.inv_shift), persistent=False)
++        self.auto_seed = auto_seed
++        self.scale_lo, self.scale_hi = float(log2_scale_range[0]), float(log2_scale_range[1])
++
++        self.register_buffer("log2_scale", torch.zeros(num_heads))
++        self.log2_slope = nn.Parameter(torch.zeros(num_heads))
++        self.log2_tail = nn.Parameter(torch.zeros(num_heads))
++
++        config = _as_config(config)
++        qp = config.quantization_parameters
++        self.use_hgq = qp.use_high_granularity_quantization
++        self.input_shape = None
++        if in_quant_bits is None:
++            in_quant_bits = (qp.default_data_keep_negatives, qp.default_data_integer_bits, qp.default_data_fractional_bits)
++        # the kernel's scale is a constant at inference: the logit lane tracks in training at most
++        self.input_quantizer = _pq_data_lane(config, *in_quant_bits, dynamic=qp.dynamic_data_mode != "never")
++        # default: pinned at the kernel's own output format (a no-op that carries the width)
++        if out_quant_bits is None:
++            self.output_quantizer = _pq_data_lane(config, *_native_out_bits(self.mode), dynamic=False)
++        else:
++            self.output_quantizer = _pq_data_lane(config, *out_quant_bits)
++
++    def _set_ready(self, value: bool) -> None:
++        self._initialized.fill_(value)
++        self._ready = value
++
++    def _set_max_keys(self, n_keys) -> None:
++        self.max_keys = int(n_keys)
++        self._max_keys.fill_(self.max_keys)
++
++    def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
++        if prefix + "_max_keys" not in state_dict:  # a checkpoint from before the key length was saved
++            state_dict[prefix + "_max_keys"] = self._max_keys.detach().clone()
++        super()._load_from_state_dict(state_dict, prefix, *args, **kwargs)
++        self._ready = bool(self._initialized.item())
++        n_keys = int(self._max_keys.item())
++        self.max_keys = n_keys if n_keys > 0 else self.max_keys
++
++    def _check_keys(self, n_keys: int) -> None:
++        """Refuse rows longer than ``max_keys``: the int16 score sum would overflow."""
++        if self.max_keys is not None and n_keys > self.max_keys:
++            raise ValueError(
++                f"{type(self).__name__}: rows have {n_keys} keys but the params are fitted for at most "
++                f"{self.max_keys}; pass max_keys=<longest row> at construction (or seed on it)."
++            )
++
++    def _fit_keys(self, n_keys: int) -> None:
++        """Take ``n_keys`` as the key length if none is set yet, else refuse longer rows."""
++        if self.max_keys is None:
++            self._set_max_keys(n_keys)
++        else:
++            self._check_keys(n_keys)
++
++    @property
++    def initialized(self) -> bool:
++        return self._ready
++
++    @property
++    def budget(self) -> int:
++        """``B``: the fixed integer score of the row max, ``32767 // max_keys``."""
++        return score_budget(self.max_keys)
++
++    def ebops(self) -> float:
++        """Kernel cost per input; 0 until the key length is known."""
++        if self.max_keys is None:
++            return 0.0
++        return hccs_kernel_ebops(self.mode, self.num_heads, self.max_keys)
++
++    def _set(self, slope: torch.Tensor, tail: torch.Tensor | None = None, scale: torch.Tensor | None = None) -> None:
++        """Seed the latents from ``sigma``, ``tau`` (default ``tail_ratio0 * budget``) and, when given, ``a``."""
++        with torch.no_grad():
++            if scale is not None:
++                self.log2_scale.copy_(torch.log2(scale.to(self.log2_scale.device, torch.float32)))
++            self.log2_slope.copy_(torch.log2(slope.to(self.log2_slope.device, torch.float32)))
++            if tail is None:
++                tail = torch.full_like(slope, self.tail_ratio0 * self.budget)
++            self.log2_tail.copy_(torch.log2(tail.to(self.log2_tail.device, torch.float32).clamp_min(1.0)))
++        self._set_ready(True)
++
++    @classmethod
++    def cold(cls, num_heads: int, config, seq_len: int, shift: int = 4, **kwargs) -> HCCSLearned:
++        """Data-free start for rows of ``seq_len`` keys: ``sigma = slope_ratio0 * B``."""
++        m = cls(num_heads, config, max_keys=seq_len, auto_seed=False, **kwargs)
++        m._set(torch.full((num_heads,), cls.slope_ratio0 * m.budget), scale=torch.full((num_heads,), float(2**shift)))
++        return m
++
++    def seed_from_logits(self, attn_weights: torch.Tensor, valid_mask: torch.Tensor | None = None) -> None:
++        """Seed the ramp at ``sigma = slope_ratio0 * B`` and the default tail for this key length."""
++        _check_rank4(attn_weights)
++        self._fit_keys(int(attn_weights.shape[-1]))
++        self._set(torch.full((self.num_heads,), self.slope_ratio0 * self.budget))
++
++    def _integer_params(self, budget: int, n_keys: int) -> tuple[torch.Tensor, ...]:
++        """(B, S, DMAX, a) the integer kernel runs. ``B = tau + S * DMAX`` absorbs the remainder, so the tail score is
++        exactly ``tau`` for every ``S``."""
++        a = torch.exp2(self.log2_scale.clamp(self.scale_lo, self.scale_hi))
++        sigma = torch.exp2(self.log2_slope)
++        budget = torch.full_like(a, float(budget))
++        floor = score_floor(n_keys, budget, self.mode, self._inv_shift)
++        S = torch.clamp(torch.round(sigma / a), 1.0, 127.0)
++        tau = torch.clamp(torch.round(torch.exp2(self.log2_tail)), floor, budget - S)
++        D = torch.clamp(torch.floor((budget - tau) / S), 1.0, 127.0)
++        B = torch.minimum(tau + S * D, budget)
++        return B, S, D, a
++
++    def export_params(self, seq_len: int | None = None) -> dict[str, torch.Tensor]:
++        """Integer params for rows of ``seq_len`` keys (default ``max_keys``), with ``shift = round(log2 a)``."""
++        if not self.initialized:
++            raise RuntimeError("HCCSLearned: nothing to export -- seed the module first.")
++        n_keys = self.max_keys if seq_len is None else int(seq_len)
++        with torch.no_grad():
++            B, S, D, a = self._integer_params(score_budget(n_keys), n_keys)
++            shift = torch.round(torch.log2(a))
++            return {
++                "B": B.to(torch.int32),
++                "S": S.to(torch.int32),
++                "DMAX": D.to(torch.uint8),
++                "shift_eff": shift.to(torch.int32),
++            }
++
++    @property
++    def logit_scale(self) -> torch.Tensor:
++        """Per-head factor ``a / 2**round(log2 a)`` left over by the integer shift of :meth:`export_params`."""
++        with torch.no_grad():
++            a = torch.exp2(self.log2_scale.clamp(self.scale_lo, self.scale_hi))
++            return a / torch.exp2(torch.round(torch.log2(a)))
++
++    def _clamp_latents_(self, budget: int) -> None:
++        """Project the latents back into the deployable box (training only)."""
++        with torch.no_grad():
++            self.log2_scale.clamp_(self.scale_lo, self.scale_hi)
++            self.log2_slope.clamp_(self.log2_scale, self.log2_scale + self._log2_max_S)
++            # tensor log2: the budget is symbolic under torch.compile(dynamic=True)
++            cap = torch.log2(torch.full((), float(max(2, budget)), device=self.log2_tail.device)) - 0.1
++            self.log2_tail.clamp_(min=torch.zeros_like(cap), max=cap)
++
++    def _soft_forward(self, attn_weights: torch.Tensor, valid_mask: torch.Tensor | None, n_keys: int) -> torch.Tensor:
++        """The differentiable surrogate: the ramp at the continuous latents, normalised by its exact sum."""
++        shape = (1, attn_weights.shape[1], 1, 1)
++        budget = self.budget
++        if self.training:
++            self._clamp_latents_(budget)
++        a = torch.exp2(self.log2_scale).view(shape)
++        sigma = torch.exp2(self.log2_slope).view(shape)
++        B = float(budget)
++        floor = score_floor(n_keys, torch.full_like(a, B), self.mode, self._inv_shift)
++        S = _clamp_ste(sigma / a, 1.0, 127.0)
++        tau = torch.maximum(_clamp_ste(torch.exp2(self.log2_tail).view(shape), 1.0, B - 1.0), floor)
++        D = torch.clamp((B - tau) / S, 1.0, 127.0)
++
++        q = _round_ste(attn_weights * a)
++        q = q.clamp(-128.0, 127.0)
++        if valid_mask is not None:
++            q = torch.where(valid_mask, q, torch.full_like(q, -128.0))
++        mu = q.max(dim=-1, keepdim=True).values
++        d = (mu - q).clamp_min(0.0)
++        d = torch.minimum(d, D)
++        score = B - S * d
++        probs = score / score.sum(dim=-1, keepdim=True).clamp_min(1e-12)
++        if valid_mask is not None:
++            probs = probs * valid_mask.to(probs.dtype)
++            if self.renorm_after_mask:
++                probs = probs / probs.sum(dim=-1, keepdim=True).clamp_min(1e-12)
++        return probs
++
++    def _hard_forward(self, attn_weights: torch.Tensor, valid_mask: torch.Tensor | None, n_keys: int) -> torch.Tensor:
++        """The integer kernel at the deployable params."""
++        B, S, D, a = self._integer_params(self.budget, n_keys)
++        return hccs_forward_per_head(
++            attn_weights,
++            B_per_head=B.to(torch.int32),
++            S_per_head=S.to(torch.int32),
++            DMAX_per_head=D.to(torch.uint8),
++            shift_per_head=None,
++            mode=self.mode,
++            inv_shift=self._inv_shift,
++            valid_mask=valid_mask,
++            renorm_after_mask=self.renorm_after_mask,
++            scale_per_head=a,
++        )
++
++    def _sync_scale_from_lane(self) -> None:
++        """``log2_scale <- f`` of the input lane, read after the lane's forward."""
++        _, _, f = self.input_quantizer.get_quantization_bits()
++        f = torch.as_tensor(f, dtype=torch.float32, device=self.log2_scale.device)
++        if f.ndim == 4:  # HGQ lane over [B, H, Tq, Tk]: the finest step per head
++            f = f.amax(dim=(0, 2, 3))
++        elif f.ndim != 0:
++            f = f.amax()
++        with torch.no_grad():
++            self.log2_scale.copy_(f.expand(self.num_heads).clamp(self.scale_lo, self.scale_hi))
++
++    def hgq_loss(self):
++        """The lanes' HGQ regularisation."""
++        return self.input_quantizer.hgq_loss() + self.output_quantizer.hgq_loss()
++
++    def get_input_quantization_bits(self):
++        return self.input_quantizer.get_quantization_bits()
++
++    def get_output_quantization_bits(self):
++        return self.output_quantizer.get_quantization_bits()
++
++    def forward(self, attn_weights: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
++        attn_weights = self.input_quantizer(attn_weights)
++        self._sync_scale_from_lane()
++        valid_mask = None if mask is None else mask.bool().expand_as(attn_weights)
++        if not self.initialized:
++            if not (self.auto_seed and attn_weights.ndim == 4):
++                return self.output_quantizer(F.softmax(attn_weights, dim=-1))
++            self.seed_from_logits(attn_weights, valid_mask)
++        _check_rank4(attn_weights)
++        n_keys = int(attn_weights.shape[-1])
++        self._fit_keys(n_keys)
++        if self.input_shape is None:
++            self.input_shape = (1, *map(int, attn_weights.shape[1:]))
++
++        # the surrogate only carries the gradient
++        p_soft = self._soft_forward(attn_weights, valid_mask, n_keys) if torch.is_grad_enabled() else None
++        with torch.no_grad():
++            p_hard = self._hard_forward(attn_weights, valid_mask, n_keys)
++        if p_soft is None:
++            return self.output_quantizer(p_hard)
++        # STE: p_hard's value, the surrogate's gradient
++        return self.output_quantizer(p_hard + (p_soft - p_soft.detach()))
++
++    def extra_repr(self) -> str:
++        return (
++            f"num_heads={self.num_heads}, mode={self.mode!r}, inv_shift={self.inv_shift}, "
++            f"initialized={self.initialized}, max_keys={self.max_keys}, "
++            f"input_lane={self.input_quantizer.get_quantization_bits()}, "
++            f"output_lane={self.output_quantizer.get_quantization_bits()}"
++        )
++
++
++def hccs_parameters(model: nn.Module) -> list[nn.Parameter]:
++    """The latents of every :class:`HCCSLearned` in ``model``: give them their own optimizer group with
++    ``weight_decay=0`` (decay drags the ramp toward uniform attention)."""
++    return [p for m in model.modules() if isinstance(m, HCCSLearned) for p in m.parameters(recurse=False)]
+diff --git a/src/pquant/core/torch/layers.py b/src/pquant/core/torch/layers.py
+index b3a41dd..85bc7ab 100644
+--- a/src/pquant/core/torch/layers.py
++++ b/src/pquant/core/torch/layers.py
+@@ -7,7 +7,9 @@ import torch.nn as nn
+ import torch.nn.functional as F
+ from torch.nn.common_types import _size_1_t, _size_2_t
+ 
++from pquant.core.constants import QuantizationGranularity
+ from pquant.core.torch.activations import PQActivation, PQSoftmax
++from pquant.core.torch.hccs import HCCSLearned
+ from pquant.core.torch.quantizer import Quantizer, _mark_final_compression_done, _register_final_compression_flag
+ from pquant.core.torch.utils import get_pruning_layer
+ 
+@@ -79,6 +81,8 @@ class PQWeightBiasBase(nn.Module):
+         self.overflow_mode_data = config.quantization_parameters.overflow_mode_data
+         self.use_hgq = config.quantization_parameters.use_high_granularity_quantization
+         self.enable_pruning = enable_pruning if enable_pruning is not None else config.pruning_parameters.enable_pruning
++        if self.enable_pruning and self.pruning_layer is None:
++            raise ValueError(f"{type(self).__name__}: enable_pruning needs pruning_parameters.pruning_method")
+         self.use_fitcompress = config.fitcompress_parameters.enable_fitcompress
+         self.hgq_gamma = config.quantization_parameters.hgq_gamma
+         self.block_size = config.quantization_parameters.block_size
+@@ -120,6 +124,7 @@ class PQWeightBiasBase(nn.Module):
+                 place="datalane",
+                 block_size=self.block_size,
+                 dynamic_data_mode=self.dynamic_data_mode,
++                i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+             )
+         self.weight_quantizer = Quantizer(
+             k=self.k_weight,
+@@ -165,6 +170,7 @@ class PQWeightBiasBase(nn.Module):
+                 place="datalane",
+                 block_size=self.block_size,
+                 dynamic_data_mode=self.dynamic_data_mode,
++                i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+             )
+ 
+         self.n_parallel = math.prod(tuple(input_shape)[1:-1])
+@@ -393,13 +399,19 @@ class PQConvBase(PQWeightBiasBase):
+             bw_ker = self._masked_weight_bits(bw_ker)
+         if self.parallelization_factor < 0:
+             ebops = torch.sum(
+-                self.conv_bits_fn(bw_inp, bw_ker, stride=self.stride, padding=self.padding, dilation=self.dilation)
++                self.conv_bits_fn(
++                    bw_inp, bw_ker, stride=self.stride, padding=self.padding, dilation=self.dilation, groups=self.groups
++                )
+             )
+         else:
+             spatial_axes = tuple(range(2, 2 + len(self.kernel_size)))
+-            bw_inp = torch.amax(bw_inp, dim=(0,) + spatial_axes)
+-            bw_ker = torch.sum(bw_ker, dim=spatial_axes)
+-            ebops = torch.sum(bw_inp[None, :] * bw_ker)
++            bw_inp = torch.amax(bw_inp, dim=(0,) + spatial_axes)  # (in_channels,)
++            bw_ker = torch.sum(bw_ker, dim=spatial_axes)  # (out_channels, in_channels / groups)
++            # output channel o reads the input channels of its group only: pair each weight with its own channel
++            g = self.groups
++            bw_inp = bw_inp.reshape(g, 1, -1)
++            bw_ker = bw_ker.reshape(g, -1, bw_ker.shape[-1])
++            ebops = torch.sum(bw_inp * bw_ker)
+         if self._bias is not None:
+             size = float(math.prod(self.input_shape))
+             bw_bias = self.bias_quantizer.get_total_bits(self._bias.shape)
+@@ -577,6 +589,7 @@ class PQConv1d(PQConvBase, nn.Conv1d):
+ 
+ def add_compression_layers(model, config, input_shape=None, add_missing_quantizers=False):
+     device = next((p.device for p in model.parameters()), torch.device("cpu"))
++    was_training = model.training
+     model = _add_quantized_activations_to_model_layer(model, config)
+     model = _add_pruning_to_model(model, config)
+     if add_missing_quantizers:
+@@ -587,10 +600,29 @@ def add_compression_layers(model, config, input_shape=None, add_missing_quantize
+         model = check_quantization(model, add_missing_quantizers=True, config=config)
+     model.to(device)
+     if input_shape is not None:
+-        model(torch.rand(input_shape).to(device))
++        # The build pass runs on random data: in eval mode and without autograd, so it cannot move BatchNorm
++        # running statistics of a trained model.
++        model.eval()
++        with torch.no_grad():
++            model(torch.rand(input_shape).to(device))
++    model.train(was_training)  # replaced layers are created in train mode; follow the caller's mode
+     return model
+ 
+ 
++@torch.no_grad()
++def _copy_batchnorm_state(src: nn.modules.batchnorm._BatchNorm, dst: "PQBatchNormBase") -> None:
++    """Carry trained affine parameters and running statistics over to the PQ replacement."""
++    if src.affine:
++        for name in ("weight", "bias"):
++            value = getattr(src, name)
++            dst._parameters[name].copy_(value)
++            dst._parameters[f"_{name}"].copy_(value)
++    if src.track_running_stats:
++        dst.running_mean.copy_(src.running_mean)
++        dst.running_var.copy_(src.running_var)
++        dst.num_batches_tracked.copy_(src.num_batches_tracked)
++
++
+ class PQAvgPoolBase(nn.Module):
+     def __init__(
+         self,
+@@ -640,6 +672,7 @@ class PQAvgPoolBase(nn.Module):
+             place="datalane",
+             block_size=self.block_size,
+             dynamic_data_mode=self.dynamic_data_mode,
++            i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+         )
+         self.output_quantizer = Quantizer(
+             k=self.k_output,
+@@ -654,6 +687,7 @@ class PQAvgPoolBase(nn.Module):
+             place="datalane",
+             block_size=self.block_size,
+             dynamic_data_mode=self.dynamic_data_mode,
++            i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+         )
+         self.input_shape = (1,) + input_shape[1:]
+         self.train(self.training)  # the new quantizers must follow the layer's current train/eval mode
+@@ -851,6 +885,7 @@ class PQBatchNormBase:
+             place="datalane",
+             block_size=self.block_size,
+             dynamic_data_mode=self.dynamic_data_mode,
++            i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+         )
+         self.weight_quantizer = Quantizer(
+             k=self.k_weight,
+@@ -1012,6 +1047,330 @@ class PQBatchNorm1d(PQBatchNormBase, nn.BatchNorm1d):
+         )
+ 
+ 
++def _token_weights(padding_mask, batch_first):
++    if padding_mask is None:
++        return None
++    real = torch.logical_not(padding_mask)  # bool, uint8 or integer masks alike: nonzero = padding
++    return (real if batch_first else real.transpose(0, 1)).unsqueeze(-1)
++
++
++def _masked_moments(x, w):
++    """Per-channel mean, biased variance and token count of ``x``, weighted by ``w`` (None: all tokens)."""
++    dims = tuple(range(x.ndim - 1))
++    if w is None:
++        n = torch.tensor(float(x[..., 0].numel()), device=x.device, dtype=x.dtype)
++        return x.mean(dim=dims), x.var(dim=dims, unbiased=False), n
++    w = w.to(x.dtype)
++    n = w.sum().clamp(min=1.0)
++    mean = (x * w).sum(dim=dims) / n
++    var = ((x - mean).square() * w).sum(dim=dims) / n
++    return mean, var, n
++
++
++class _FusedBatchNorm(nn.Module):
++    """The BatchNorm inside a fused layer: gamma, beta and the running statistics, unquantized."""
++
++    def __init__(self, num_features, eps, momentum):
++        super().__init__()
++        self.eps = eps
++        self.momentum = momentum
++        self.weight = nn.Parameter(torch.ones(num_features))
++        self.bias = nn.Parameter(torch.zeros(num_features))
++        self.register_buffer("running_mean", torch.zeros(num_features))
++        self.register_buffer("running_var", torch.ones(num_features))
++        self.register_buffer("num_batches_tracked", torch.tensor(0, dtype=torch.long))
++        self.register_buffer("pending_mean", torch.zeros(num_features))
++        self.register_buffer("pending_var", torch.ones(num_features))
++        self.register_buffer("pending", torch.tensor(False))
++
++    def batch_stats(self, x, w=None):
++        """This batch's moments; their running update waits for ``flush`` (safe for a compiled backward)."""
++        mean, var, n = _masked_moments(x.to(self.running_mean.dtype), w)
++        with torch.no_grad():
++            self.pending_mean.copy_(mean)
++            self.pending_var.copy_(var * (n / (n - 1.0).clamp(min=1.0)))
++            self.pending.fill_(True)
++        return mean, var
++
++    def flush(self):
++        with torch.no_grad():
++            p = self.pending
++            n = self.num_batches_tracked + p.long()
++            m = self.momentum if self.momentum is not None else 1.0 / n.clamp(min=1).to(self.running_mean.dtype)
++            self.running_mean.copy_(torch.where(p, torch.lerp(self.running_mean, self.pending_mean, m), self.running_mean))
++            self.running_var.copy_(torch.where(p, torch.lerp(self.running_var, self.pending_var, m), self.running_var))
++            self.num_batches_tracked.copy_(n)
++            self.pending.fill_(False)
++
++    def train(self, mode=True):
++        if not mode:
++            self.flush()
++        return super().train(mode)
++
++    def gain(self):
++        return self.weight / torch.sqrt(self.running_var + self.eps)
++
++    def rescale(self, x, w=None):
++        """Training, input side: centre with the batch statistics, scale by sigma_run / sigma_batch."""
++        mean, var = self.batch_stats(x, w)
++        return (x - mean) * torch.sqrt((self.running_var + self.eps) / (var + self.eps))
++
++    def renormalise(self, y, b, w=None, axis=-1):
++        """Training, output side: undo the gain, add the bias ``b``, normalise with the batch statistics."""
++        shape = [1] * y.dim()
++        shape[axis] = -1
++        s = self.gain()
++        tiny = torch.copysign(torch.full_like(s, 1e-6), s)  # keeps the sign of a gain that drifted below zero
++        y = y / torch.where(s.abs() < 1e-6, tiny, s).reshape(shape) + b.reshape(shape)
++        mean, var = self.batch_stats(y.movedim(axis, -1), w)
++        y = (y - mean.reshape(shape)) * torch.rsqrt(var + self.eps).reshape(shape)
++        return y * self.weight.reshape(shape) + self.bias.reshape(shape)
++
++    def extra_repr(self):
++        return f"{self.weight.numel()}, eps={self.eps}, momentum={self.momentum}"
++
++
++def _sync_freeze_flag(module, incompatible_keys=None):
++    module._freeze_statistics = bool(module.statistics_frozen)
++
++
++class _FoldedLayerBase:
++    """Shared by the fused layers; ``_fold`` returns (folded weight, deployed bias, bias before bn_out).
++
++    The folded weight has no fixed range (W times the BN gain), so a fixed weight lane keeps its width but its integer
++    bits follow the folded weight, never below the configured ones for a per-tensor lane (per channel or per weight,
++    as the lane already does in training). The deployed bias gets a fixed lane ``bias_bits`` wide whose integer bits
++    follow it the same way; ``bias_bits=None`` keeps the configured bias lane exactly as configured."""
++
++    def _init_fold(self, bias_bits):
++        if self._bias is None:
++            raise ValueError(f"{type(self).__name__}: the fold needs a bias to fold into (bias=True)")
++        # the wrapped nn.Linear / nn.Conv's own parameters: `_weight` / `_bias` replaced them
++        self._parameters.pop("weight", None)
++        self._parameters.pop("bias", None)
++        self.bias_bits = None if bias_bits is None else int(bias_bits)
++        self.register_buffer("statistics_frozen", torch.tensor(False))
++        self._freeze_statistics = False
++        self.register_load_state_dict_post_hook(_sync_freeze_flag)
++        self._fold_ready = True
++
++    @property
++    def freeze_statistics(self):
++        """True: train on the deployed function (running statistics, folded and quantized weight and bias)."""
++        return self._freeze_statistics
++
++    @freeze_statistics.setter
++    def freeze_statistics(self, value):
++        self.statistics_frozen.fill_(bool(value))
++        self._freeze_statistics = bool(value)
++
++    def pre_epoch_function(self, epoch, total_epochs):
++        """After pretraining, the last epoch of a training stage trains on the deployed function."""
++        self.freeze_statistics = not self.is_pretraining and epoch == total_epochs - 1
++
++    def _check_is_built(self, input_shape):
++        if self.built:
++            return
++        super()._check_is_built(input_shape)
++        per_tensor = self.weight_quant_granularity == QuantizationGranularity.PER_TENSOR
++        self.weight_quantizer.follow_range(self.i_weight if per_tensor else -8.0)
++        if self.bias_bits is not None:
++            lane = Quantizer(
++                k=self.k_bias,
++                i=0.0,
++                f=self.bias_bits - self.k_bias,
++                overflow=self.overflow_mode_parameters,
++                round_mode=self.round_mode,
++                is_heterogeneous=False,
++                granularity=self.bias_quant_granularity,
++                shape=self._bias.shape,
++            )
++            lane.follow_range(0.0)
++            self.bias_quantizer = lane.to(self._bias.device).train(self.training)
++
++    def _bias_on_lane(self, b):
++        """Quantize the deployed bias on its lane."""
++        return self.quantize(b, self.bias_quantizer)
++
++    def _bias_error(self, b):
++        """The lane's rounding of the deployed bias, which training adds to the output."""
++        b = b.detach()
++        return self._bias_on_lane(b) - b
++
++    def _deployed(self):
++        w, b, _ = self._fold()
++        return w, self._bias_on_lane(b)
++
++    def _deployed_tensor(self, index, name):
++        if not self.__dict__.get("_fold_ready", False):  # inside the wrapped layer's __init__: its own parameter
++            raise AttributeError(name)
++        if self._final_compression_done:
++            return (self._weight, self._bias)[index]
++        if not self.built:
++            raise RuntimeError(f"{type(self).__name__}.{name}: run a forward pass first, the fold needs the built lanes")
++        return self._deployed()[index]
++
++    @property
++    def weight(self):
++        return self._deployed_tensor(0, "weight")
++
++    @property
++    def bias(self):
++        return self._deployed_tensor(1, "bias")
++
++    def _fused_norms(self):
++        return [bn for bn in (getattr(self, "bn_in", None), self.bn_out) if bn is not None]
++
++    def _save_weights(self):
++        """Weight rewinding saves the whole fold: weight, bias and the fused norms with their statistics."""
++        super()._save_weights()
++        self.init_bias = self._bias.detach().clone()
++        self.init_norms = [{k: v.detach().clone() for k, v in bn.state_dict().items()} for bn in self._fused_norms()]
++
++    def _rewind_weights(self):
++        if not hasattr(self, "init_weight"):
++            return
++        super()._rewind_weights()
++        self._bias.data = self.init_bias.clone()
++        for bn, state in zip(self._fused_norms(), self.init_norms):
++            bn.load_state_dict(state)
++
++    @torch.no_grad()
++    def pruning_magnitude(self):
++        """The weight as it ships, before pruning and quantization (W times the BN gains), in ``_weight``'s layout:
++        what a global pruning budget should rank."""
++        return self._fold(quantize=False, prune=False, original_order=True)[0]
++
++    def apply_final_compression(self):
++        if not self._final_compression_done:
++            self._weight.data, self._bias.data = self._deployed()
++            _mark_final_compression_done(self)
++
++    def _masked_weight_bits(self, bw_ker):
++        """Zero the bit counts of weights that are zero after the fold."""
++        return bw_ker * (self.weight.detach() != 0)
++
++
++class PQDenseBatchNorm(_FoldedLayerBase, PQDense):
++    """:class:`PQDense` with a BatchNorm folded in on its input (``bn_in``: BN -> Dense) and/or output (``bn_out``:
++    Dense -> BN), trained on the folded weight: in eval mode the layer is the deployed Dense. ``padding_mask``
++    (``(batch, seq_len)``, True on padding) keeps padded tokens out of the batch statistics. ``out_perm`` /
++    ``out_scale`` permute and scale the output channels before ``bn_out``. The folded bias gets a fixed lane
++    ``bias_bits`` wide (None: the configured lane)."""
++
++    def __init__(
++        self,
++        config,
++        in_features,
++        out_features,
++        bn_in=False,
++        bn_out=False,
++        out_perm=None,
++        out_scale=None,
++        bias_bits=16,
++        eps=1e-5,
++        momentum=0.1,
++        batch_first=False,
++        **kwargs,
++    ):
++        super().__init__(config, in_features, out_features, **kwargs)
++        self._init_fold(bias_bits)
++        self.bn_in = _FusedBatchNorm(in_features, eps, momentum) if bn_in else None
++        self.bn_out = _FusedBatchNorm(out_features, eps, momentum) if bn_out else None
++        self.batch_first = batch_first
++        self._out_scale_fn = out_scale if callable(out_scale) else None
++        constant = out_scale is not None and not callable(out_scale)
++        scale = torch.as_tensor(out_scale, dtype=torch.float32).detach().clone() if constant else None
++        self.register_buffer("out_scale", scale)
++        perm = None if out_perm is None else torch.as_tensor(out_perm, dtype=torch.long).clone()
++        self.register_buffer("out_perm", perm, persistent=False)
++
++    def _out_scale_vector(self):
++        return self.out_scale if self._out_scale_fn is None else self._out_scale_fn()
++
++    def _fold(self, quantize=True, prune=True, original_order=False):
++        w, b = self._prune(self._weight) if prune else self._weight, self._bias
++        if self.bn_in is not None:
++            self.bn_in.flush()
++            b = b + torch.mv(w, self.bn_in.bias)
++            w = w * self.bn_in.gain()
++        if self.out_perm is not None:
++            w, b = w[self.out_perm], b[self.out_perm]
++        g = self._out_scale_vector()
++        if g is not None:
++            w, b = w * g.unsqueeze(1), b * g
++        b_pre = b
++        if self.bn_out is not None:
++            self.bn_out.flush()
++            s = self.bn_out.gain()
++            w, b = w * s.unsqueeze(1), (b - self.bn_out.running_mean) * s + self.bn_out.bias
++        if original_order:  # undo out_perm: row r of _weight, zero where a row does not ship
++            if self.out_perm is not None:
++                w = torch.zeros_like(self._weight).index_copy(0, self.out_perm, w)
++            return w, None, None
++        if quantize:
++            w = self.quantize(w, self.weight_quantizer)
++        if self.bn_in is not None:
++            b = b - torch.mv(w, self.bn_in.running_mean.clone())  # clone: flush rewrites the buffer in place
++        return w, b, b_pre
++
++    def forward(self, x, padding_mask=None):
++        x = self.pre_forward(x)
++        if self._final_compression_done:
++            return self._post_forward(F.linear(x, self._weight, self._bias))
++        w, b, b_pre = self._fold()
++        if self.freeze_statistics or not self.training:
++            return self._post_forward(F.linear(x, w, self._bias_on_lane(b)))
++        tokens = _token_weights(padding_mask, self.batch_first)
++        if self.bn_in is not None:
++            x = self.bn_in.rescale(x, tokens)
++        y = F.linear(x, w)
++        y = y + b_pre if self.bn_out is None else self.bn_out.renormalise(y, b_pre, tokens)
++        return self._post_forward(y + self._bias_error(b))
++
++    def extra_repr(self):
++        return f"{super().extra_repr()}bias_bits={self.bias_bits} batch_first={self.batch_first} "
++
++
++class _ConvBatchNormBase(_FoldedLayerBase):
++    """Conv -> BN fused as PQDenseBatchNorm's ``bn_out``; ``bias_bits``, ``eps`` and ``momentum`` are keyword-only."""
++
++    def __init__(self, *args, bias_bits=16, eps=1e-5, momentum=0.1, **kwargs):
++        super().__init__(*args, **kwargs)
++        self._init_fold(bias_bits)
++        self.bn_out = _FusedBatchNorm(self.out_channels, eps, momentum)
++
++    def _fold(self, quantize=True, prune=True, original_order=False):
++        bn = self.bn_out
++        bn.flush()
++        s = bn.gain()
++        w = (self._prune(self._weight) if prune else self._weight) * s.reshape(-1, *[1] * (self._weight.dim() - 1))
++        if quantize:
++            w = self.quantize(w, self.weight_quantizer)
++        return w, (self._bias - bn.running_mean) * s + bn.bias, self._bias
++
++    def forward(self, x):
++        x = self.pre_forward(x)
++        if self._final_compression_done:
++            return self._post_forward(self._conv_forward(x, self._weight, self._bias))
++        w, b, b_pre = self._fold()
++        if self.freeze_statistics or not self.training:
++            return self._post_forward(self._conv_forward(x, w, self._bias_on_lane(b)))
++        y = self.bn_out.renormalise(self._conv_forward(x, w, None), b_pre, axis=1)
++        return self._post_forward(y + self._bias_error(b).reshape(-1, *[1] * (y.dim() - 2)))
++
++    def extra_repr(self):
++        return f"{super().extra_repr()}, bias_bits={self.bias_bits}"
++
++
++class PQConv2dBatchNorm(_ConvBatchNormBase, PQConv2d):
++    """:class:`PQConv2d` with the BatchNorm on its output folded into its weight and bias."""
++
++
++class PQConv1dBatchNorm(_ConvBatchNormBase, PQConv1d):
++    """:class:`PQConv1d` with the BatchNorm on its output folded into its weight and bias."""
++
++
+ class PQLayerNorm(nn.LayerNorm):
+     def __init__(
+         self,
+@@ -1093,6 +1452,7 @@ class PQLayerNorm(nn.LayerNorm):
+             place="datalane",
+             block_size=self.block_size,
+             dynamic_data_mode=self.dynamic_data_mode,
++            i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+         )
+         self.output_quantizer = Quantizer(
+             k=self.k_output,
+@@ -1107,6 +1467,7 @@ class PQLayerNorm(nn.LayerNorm):
+             place="datalane",
+             block_size=self.block_size,
+             dynamic_data_mode=self.dynamic_data_mode,
++            i_decay=self.config.quantization_parameters.dynamic_data_i_decay,
+         )
+         self.weight_quantizer = Quantizer(
+             k=self.k_weight,
+@@ -1247,6 +1608,7 @@ class PQMultiheadAttention(nn.Module):
+         attn_quant_bits: (k, i, f) bits for the softmax output quantizer (the attention
+             weights). The scores and context need no dedicated quantizers: the softmax's
+             input quantizer and the output projection's input quantizer cover them.
++        use_hccs: Use an HCCSLearned kernel as the softmax (defaults to the config's use_hccs).
+     """
+ 
+     def __init__(
+@@ -1261,7 +1623,7 @@ class PQMultiheadAttention(nn.Module):
+         batch_first: bool = False,
+         quantize_input: bool = True,
+         quantize_output: bool = False,
+-        approximate_softmax: bool = False,
++        use_hccs: bool = None,
+         in_quant_bits: tuple[T, T, T] = None,
+         weight_quant_bits: tuple[T, T, T] = None,
+         bias_quant_bits: tuple[T, T, T] = None,
+@@ -1280,9 +1642,12 @@ class PQMultiheadAttention(nn.Module):
+         self.head_dim = embed_dim // num_heads
+         self.batch_first = batch_first
+         self.dropout = dropout
+-        self.approximate_softmax = approximate_softmax
++        self.use_hccs = use_hccs if use_hccs is not None else config.quantization_parameters.use_hccs
+         self.scale = float(torch.tensor(self.head_dim**-0.5, dtype=torch.float32).item())
+-        self.softmax = PQSoftmax(config, -1, quantize_input=True, quantize_output=True, out_quant_bits=attn_quant_bits)
++        if self.use_hccs:
++            self.softmax = HCCSLearned(num_heads, config, mode="uint8_clb", out_quant_bits=attn_quant_bits)
++        else:
++            self.softmax = PQSoftmax(config, -1, quantize_input=True, quantize_output=True, out_quant_bits=attn_quant_bits)
+ 
+         kdim = kdim if kdim is not None else embed_dim
+         vdim = vdim if vdim is not None else embed_dim
+@@ -1541,6 +1906,7 @@ def _add_quantized_activations_to_model_layer(module, config, prefix=""):
+                 track_running_stats=layer.track_running_stats,
+                 quantize_input=quantize_input,
+             )
++            _copy_batchnorm_state(layer, new_layer)
+             new_layer = _add_layer_specific_quantization_to_model(full_name, new_layer, config)
+             setattr(module, name, new_layer)
+         elif layer.__class__ == nn.LayerNorm:
+@@ -1680,6 +2046,8 @@ def post_epoch_functions(model, epoch, total_epochs, **kwargs):
+ 
+ def pre_epoch_functions(model, epoch, total_epochs):
+     for layer in model.modules():
++        if isinstance(layer, _FoldedLayerBase):
++            layer.pre_epoch_function(epoch, total_epochs)
+         if _has_pruning_layer(layer):
+             layer.pruning_layer.pre_epoch_function(epoch, total_epochs)
+ 
+@@ -1735,14 +2103,20 @@ def post_pretrain_functions(model, config, train_loader=None, loss_function=None
+         _pdp_setup(model, config)
+ 
+ 
++def _budget_weight(layer):
++    """The weight a global pruning budget ranks: a fused BatchNorm layer ships W times the BN gains."""
++    return layer.pruning_magnitude() if isinstance(layer, _FoldedLayerBase) else layer._weight
++
++
+ def _pdp_setup(model, config):
+     """
+     Calculates a global sparsity threshold. Initializes target sparsity for each layer, which depends on
+     how large percentage of weights in the layer is smaller than the global threshold
+     """
+-    global_weights = torch.concat(
+-        [layer._weight.flatten() for layer in model.modules() if isinstance(layer, LAYERS_WITH_PRUNING_LAYER)]
+-    )
++    prunable = [_budget_weight(layer).flatten() for layer in model.modules() if isinstance(layer, LAYERS_WITH_PRUNING_LAYER)]
++    if not prunable:  # e.g. a float model trained/distilled before add_compression_layers: nothing to set up
++        return
++    global_weights = torch.concat(prunable)
+     abs_global_weights = torch.abs(global_weights)
+     global_weight_topk, _ = torch.topk(abs_global_weights, abs_global_weights.numel())
+     threshold = global_weight_topk[int((1 - config.pruning_parameters.sparsity) * global_weight_topk.numel())]
+@@ -1816,6 +2190,7 @@ def _get_model_losses(model, losses):
+                 PQLayerNorm,
+                 PQActivation,
+                 PQSoftmax,
++                HCCSLearned,
+                 PQMultiheadAttention,
+             ),
+         ):
+@@ -1930,6 +2305,7 @@ def get_ebops(model, **kwargs):
+                 PQLayerNorm,
+                 PQActivation,
+                 PQSoftmax,
++                HCCSLearned,
+                 PQMultiheadAttention,
+             ),
+         ):
+diff --git a/src/pquant/core/torch/quantizer.py b/src/pquant/core/torch/quantizer.py
+index 29a979d..50354eb 100644
+--- a/src/pquant/core/torch/quantizer.py
++++ b/src/pquant/core/torch/quantizer.py
+@@ -25,6 +25,11 @@ def _mark_final_compression_done(module):
+ 
+ 
+ class Quantizer(nn.Module):
++    # True: a lane's range is a power of two, 2**ceil(log2(max|x|)) (fixed point, a shift in hardware); on average
++    # half a bit of its codes stays unused. False: real integer bits, chosen so that max|x| lands on the top code, so
++    # the step is max|x| / (2**(b - k) - 1), as in symmetric int8 or int4 scaling (a multiplier per lane in hardware).
++    pow2_scale = True
++
+     def __init__(
+         self,
+         k,
+@@ -40,6 +45,7 @@ class Quantizer(nn.Module):
+         shape=None,
+         block_size=128,
+         dynamic_data_mode=DynamicDataMode.NEVER,
++        i_decay=None,
+     ):
+         super().__init__()
+ 
+@@ -51,6 +57,11 @@ class Quantizer(nn.Module):
+         self.block_size = block_size
+         self.granularity = QuantizationGranularity(granularity).value
+         self.shape = shape
++        tracks = is_data and self.dynamic_data_mode == DynamicDataMode.TRAINING and not self.row_wise
++        self.i_decay = float(i_decay) if (tracks and i_decay is not None) else None
++        if self.i_decay is not None:
++            self.register_buffer("i_track", torch.zeros(()))
++            self.register_buffer("track_seen", torch.tensor(False))
+ 
+         # Params even when using HGQ, as they are used during hls4ml conversion
+         param_shape = () if (is_data or self.use_hgq) else self.compute_weight_param_shape(shape)
+@@ -71,8 +82,30 @@ class Quantizer(nn.Module):
+         )
+         self.is_pretraining = True
+         self.hgq_gamma = hgq_gamma
++        # set by follow_range: a fixed weight lane whose integer bits follow the tensor at the lane's width
++        self.follow_floor = None
+         _register_final_compression_flag(self)
+ 
++    def follow_range(self, i_min):
++        """Let a fixed (non-HGQ) weight lane's integer bits follow the tensor it quantizes, in training and at
++        inference, at its width ``k + i + f``: the fewest integer bits, at least ``i_min``, that hold the largest
++        magnitude after rounding (per tensor or per channel, as the granularity says). The fused BatchNorm layers use
++        it, since their folded weight and bias have no fixed range."""
++        if not self.use_hgq and not self.is_data:
++            self.follow_floor = float(i_min)
++
++    def _following_bits(self, x):
++        m = self._reduce_absmax(x.detach())
++        width = self.b - self.k
++        if not self.pow2_scale:
++            i = torch.minimum(self._exact_bits(m, width).clamp(min=self.follow_floor), width)
++            return i, width - i
++        i = torch.ceil(torch.log2(m + 1e-6)).clamp(min=self.follow_floor)
++        # a value just below 2**i can round up to 2**i, which the lane cannot hold: one more integer bit
++        i = torch.where(m > torch.exp2(i) - torch.exp2(i - width), i + 1, i)
++        i = torch.minimum(i, width)
++        return i, width - i
++
+     @property
+     def row_wise(self):
+         return self.granularity in (QuantizationGranularity.PER_TOKEN, QuantizationGranularity.PER_BLOCK)
+@@ -146,17 +179,38 @@ class Quantizer(nn.Module):
+     def post_pre_train_function(self):
+         self.is_pretraining = False
+ 
++    @staticmethod
++    def _exact_bits(m, width):
++        """Real integer bits whose top code, 2**i - 2**(i - width), is exactly m."""
++        return torch.log2(m + 1e-6) - torch.log2(1 - torch.exp2(-torch.as_tensor(width, dtype=m.dtype)))
++
+     def calculate_bits_from_abs(self, abs_x):
+-        m = torch.ceil(torch.log2(abs_x + 1e-6))
++        if self.pow2_scale:
++            m = torch.ceil(torch.log2(abs_x + 1e-6))
++        else:
++            m = self._exact_bits(abs_x, self.b - self.k)
+         int_bits = torch.clamp(m, min=-8).clamp(max=self.b - self.k)
+         frac_bits = torch.clamp(self.b - int_bits - self.k, min=0)
+         return int_bits, frac_bits
+ 
++    def _tracked_data_bits(self, x):
++        """(i, f) for this batch from the tracker: it rises at once to cover a batch and decays by i_decay per step."""
++        i_need, _ = self.calculate_bits_from_abs(torch.amax(torch.abs(x.detach())))
++        need = i_need.to(self.i_track.dtype).reshape(())
++        cand = torch.where(self.track_seen, torch.maximum(self.i_track - self.i_decay, need), need)
++        with torch.no_grad():
++            self.i_track.copy_(cand)
++            self.track_seen.fill_(True)
++        i = torch.ceil(cand) if self.pow2_scale else cand
++        return i, torch.clamp(self.b - i - self.k, min=0)
++
+     def compute_data_dynamic_bits(self, x):
+         use_dynamic_bits = self.dynamic_data_mode == DynamicDataMode.ALWAYS or (
+             self.dynamic_data_mode == DynamicDataMode.TRAINING and self.training
+         )
+         if use_dynamic_bits:
++            if self.i_decay is not None:
++                return self._tracked_data_bits(x)
+             if self.row_wise:
+                 abs_x = torch.amax(torch.abs(x.detach()), dim=-1, keepdim=True)
+             else:
+@@ -187,6 +241,8 @@ class Quantizer(nn.Module):
+         raise ValueError("The selected granularity is not supported.")
+ 
+     def compute_weight_dynamic_bits(self, x):
++        if self.follow_floor is not None and not self.blocked:
++            return self._following_bits(x)
+         if self.granularity == QuantizationGranularity.PER_TENSOR or x.ndim == 1 or not self.training:
+             _, i, f = self.get_quantization_bits()
+             return i, f
+@@ -221,13 +277,24 @@ class Quantizer(nn.Module):
+         else:
+             i, f = self.compute_dynamic_bits(x)
+             training = self.training and not self._final_compression_done
+-            if training:
++            if training or self.follow_floor is not None:  # a following lane also reports its bits at inference
+                 self._remember_bits(i, f)
+             x = self.quantizer(x, k=self.k, i=i, f=f, training=training)
+         if blocked:
+             x = self._unblock(x, n)
+         return x
+ 
++    def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
++        # a checkpoint saved before the tracker existed seeds it from the stored bits
++        if self.i_decay is not None and prefix + "i_track" not in state_dict and prefix + "i" in state_dict:
++            state_dict[prefix + "i_track"] = state_dict[prefix + "i"].detach().clone().reshape(()).to(torch.float32)
++            state_dict[prefix + "track_seen"] = torch.tensor(True)
++        super()._load_from_state_dict(state_dict, prefix, *args, **kwargs)
++
++    def extra_repr(self):
++        decay = f", i_decay={self.i_decay:g}" if self.i_decay is not None else ""
++        return f"is_data={self.is_data}, dynamic_data_mode={self.dynamic_data_mode}{decay}"
++
+     def hgq_loss(self):
+         if self.is_pretraining or not self.use_hgq:
+             return 0.0
+diff --git a/src/pquant/core/torch/tracing.py b/src/pquant/core/torch/tracing.py
+index a968152..8bd3d12 100644
+--- a/src/pquant/core/torch/tracing.py
++++ b/src/pquant/core/torch/tracing.py
+@@ -268,6 +268,7 @@ def _insert_missing_quantizers(traced, edges_to_quantize, config):
+             hgq_gamma=qp.hgq_gamma,
+             block_size=qp.block_size,
+             dynamic_data_mode=qp.dynamic_data_mode,
++            i_decay=qp.dynamic_data_i_decay,
+         )
+ 
+     def _enable_pquantml_output_quantization(layer):
+@@ -286,6 +287,7 @@ def _insert_missing_quantizers(traced, edges_to_quantize, config):
+                 place="datalane",
+                 block_size=layer.block_size,
+                 dynamic_data_mode=layer.dynamic_data_mode,
++                i_decay=layer.config.quantization_parameters.dynamic_data_i_decay,
+             ).to(device)
+ 
+     modules = dict(traced.named_modules())
+diff --git a/src/pquant/data_models/quantization_model.py b/src/pquant/data_models/quantization_model.py
+index ae007a7..a1dff4c 100644
+--- a/src/pquant/data_models/quantization_model.py
++++ b/src/pquant/data_models/quantization_model.py
+@@ -15,6 +15,7 @@ class BaseQuantizationModel(BaseModel):
+     granularity: QuantizationGranularity = Field(default=QuantizationGranularity.PER_TENSOR)
+     block_size: int = Field(default=128, gt=0)
+     dynamic_data_mode: DynamicDataMode = Field(default=DynamicDataMode.NEVER)
++    dynamic_data_i_decay: float | None = Field(default=0.01, ge=0.0)
+     enable_quantization: bool = Field(default=True)
+     hgq_gamma: float = Field(default=1e-8, ge=0.0)
+     hgq_beta: float = Field(default=1e-5)
+@@ -26,6 +27,7 @@ class BaseQuantizationModel(BaseModel):
+     overflow_mode_data: str = Field(default="SAT")
+     round_mode: str = Field(default="RND")
+     use_relu_multiplier: bool = Field(default=False)
++    use_hccs: bool = Field(default=False)
+ 
+     @model_validator(mode="before")
+     @classmethod

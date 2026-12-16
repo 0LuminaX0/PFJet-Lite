@@ -1,0 +1,764 @@
+{
+  "notes": {
+    "source": "model.pt",
+    "epoch": 47,
+    "val_map_std": 0.9065923044605467,
+    "final_compression": "applied"
+  },
+  "run": "ssd-p-hw-x050-q8-kd-j-fixed-pdp50",
+  "val_check": {
+    "events": 2000,
+    "before": 0.9221745411658299,
+    "after": 0.9221745411658299
+  },
+  "total": {
+    "macs": 137899571.0,
+    "bops": 8825572544.0,
+    "params": 13120,
+    "params_nonzero": 12767,
+    "weight_memory_bits": 98424.0,
+    "ebops": 111250024.0,
+    "ebops_conv": 88925728.0
+  },
+  "reference": {
+    "events": 16,
+    "input_shape": [
+      3,
+      340,
+      360
+    ],
+    "outputs": {
+      "loc": [
+        16,
+        2024,
+        2
+      ],
+      "cls": [
+        16,
+        2024,
+        4
+      ],
+      "reg": [
+        16,
+        2024,
+        1
+      ]
+    }
+  },
+  "layers": [
+    {
+      "layer": "backbone.0.0",
+      "type": "PQFoldConv2d",
+      "groups": 1,
+      "positions": 122400,
+      "weights": 378,
+      "weights_nonzero": 354,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 2773094400.0,
+      "weight_memory_bits": 2832.0,
+      "shape": [
+        14,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "backbone.2.0",
+      "type": "PQFoldConv2d",
+      "groups": 14,
+      "positions": 30951,
+      "weights": 126,
+      "weights_nonzero": 125,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 247608000.0,
+      "weight_memory_bits": 1000.0,
+      "shape": [
+        14,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "backbone.2.2",
+      "type": "PQFoldConv2d",
+      "groups": 1,
+      "positions": 30951,
+      "weights": 238,
+      "weights_nonzero": 229,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 453617856.0,
+      "weight_memory_bits": 1832.0,
+      "shape": [
+        17,
+        14,
+        1,
+        1
+      ]
+    },
+    {
+      "layer": "backbone.3.0",
+      "type": "PQFoldConv2d",
+      "groups": 17,
+      "positions": 30951,
+      "weights": 153,
+      "weights_nonzero": 150,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 297129600.0,
+      "weight_memory_bits": 1200.0,
+      "shape": [
+        17,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "backbone.3.2",
+      "type": "PQFoldConv2d",
+      "groups": 1,
+      "positions": 30951,
+      "weights": 442,
+      "weights_nonzero": 435,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 861675840.0,
+      "weight_memory_bits": 3480.0,
+      "shape": [
+        26,
+        17,
+        1,
+        1
+      ]
+    },
+    {
+      "layer": "backbone.4.0",
+      "type": "PQFoldConv2d",
+      "groups": 26,
+      "positions": 30951,
+      "weights": 234,
+      "weights_nonzero": 231,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 457579584.0,
+      "weight_memory_bits": 1848.0,
+      "shape": [
+        26,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "backbone.4.2",
+      "type": "PQFoldConv2d",
+      "groups": 1,
+      "positions": 30951,
+      "weights": 572,
+      "weights_nonzero": 563,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 1115226432.0,
+      "weight_memory_bits": 4504.0,
+      "shape": [
+        22,
+        26,
+        1,
+        1
+      ]
+    },
+    {
+      "layer": "backbone.6.0",
+      "type": "PQFoldConv2d",
+      "groups": 22,
+      "positions": 7826,
+      "weights": 198,
+      "weights_nonzero": 198,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 99171072.0,
+      "weight_memory_bits": 1584.0,
+      "shape": [
+        22,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "backbone.6.2",
+      "type": "PQFoldConv2d",
+      "groups": 1,
+      "positions": 7826,
+      "weights": 814,
+      "weights_nonzero": 802,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 401692928.0,
+      "weight_memory_bits": 6416.0,
+      "shape": [
+        37,
+        22,
+        1,
+        1
+      ]
+    },
+    {
+      "layer": "backbone.7.0",
+      "type": "PQFoldConv2d",
+      "groups": 37,
+      "positions": 7826,
+      "weights": 333,
+      "weights_nonzero": 331,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 165785984.0,
+      "weight_memory_bits": 2648.0,
+      "shape": [
+        37,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "backbone.7.2",
+      "type": "PQFoldConv2d",
+      "groups": 1,
+      "positions": 7826,
+      "weights": 1110,
+      "weights_nonzero": 1096,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 548946944.0,
+      "weight_memory_bits": 8768.0,
+      "shape": [
+        30,
+        37,
+        1,
+        1
+      ]
+    },
+    {
+      "layer": "backbone.8.0",
+      "type": "PQFoldConv2d",
+      "groups": 30,
+      "positions": 7826,
+      "weights": 270,
+      "weights_nonzero": 268,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 134231552.0,
+      "weight_memory_bits": 2144.0,
+      "shape": [
+        30,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "backbone.8.2",
+      "type": "PQFoldConv2d",
+      "groups": 1,
+      "positions": 7826,
+      "weights": 810,
+      "weights_nonzero": 797,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 399188608.0,
+      "weight_memory_bits": 6376.0,
+      "shape": [
+        27,
+        30,
+        1,
+        1
+      ]
+    },
+    {
+      "layer": "backbone.10.0",
+      "type": "PQFoldConv2d",
+      "groups": 27,
+      "positions": 2024,
+      "weights": 243,
+      "weights_nonzero": 242,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 31347712.0,
+      "weight_memory_bits": 1936.0,
+      "shape": [
+        27,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "backbone.10.2",
+      "type": "PQFoldConv2d",
+      "groups": 1,
+      "positions": 2024,
+      "weights": 729,
+      "weights_nonzero": 718,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 93006848.0,
+      "weight_memory_bits": 5744.0,
+      "shape": [
+        27,
+        27,
+        1,
+        1
+      ]
+    },
+    {
+      "layer": "backbone.11.0",
+      "type": "PQFoldConv2d",
+      "groups": 27,
+      "positions": 2024,
+      "weights": 243,
+      "weights_nonzero": 239,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 30959104.0,
+      "weight_memory_bits": 1912.0,
+      "shape": [
+        27,
+        1,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "backbone.11.2",
+      "type": "PQFoldConv2d",
+      "groups": 1,
+      "positions": 2024,
+      "weights": 1728,
+      "weights_nonzero": 1700,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 220211200.0,
+      "weight_memory_bits": 13600.0,
+      "shape": [
+        64,
+        27,
+        1,
+        1
+      ]
+    },
+    {
+      "layer": "neck1.0.conv",
+      "type": "PQConv1d",
+      "groups": 1,
+      "positions": 64,
+      "weights": 3,
+      "weights_nonzero": 3,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 12288.0,
+      "weight_memory_bits": 24.0,
+      "shape": [
+        1,
+        1,
+        3
+      ]
+    },
+    {
+      "layer": "head1.loc",
+      "type": "PQConv2d",
+      "groups": 1,
+      "positions": 2024,
+      "weights": 1152,
+      "weights_nonzero": 1079,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 139769344.0,
+      "weight_memory_bits": 8632.0,
+      "shape": [
+        2,
+        64,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "head1.cls",
+      "type": "PQConv2d",
+      "groups": 1,
+      "positions": 2024,
+      "weights": 2304,
+      "weights_nonzero": 2188,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 283424768.0,
+      "weight_memory_bits": 17504.0,
+      "shape": [
+        4,
+        64,
+        3,
+        3
+      ]
+    },
+    {
+      "layer": "head1.reg",
+      "type": "PQConv2d",
+      "groups": 1,
+      "positions": 2024,
+      "weights": 576,
+      "weights_nonzero": 555,
+      "weight_bits": 8.0,
+      "input_bits": 8.0,
+      "bops": 71892480.0,
+      "weight_memory_bits": 4440.0,
+      "shape": [
+        1,
+        64,
+        3,
+        3
+      ]
+    }
+  ],
+  "lanes": {
+    "backbone.0.0.input_quantizer": [
+      0.0,
+      3.0,
+      5.0
+    ],
+    "backbone.0.2.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.0.2.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.1.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.1.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.2.0.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.2.1.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.2.1.input_quantizer": [
+      0.0,
+      7.0,
+      1.0
+    ],
+    "backbone.2.2.input_quantizer": [
+      0.0,
+      7.0,
+      1.0
+    ],
+    "backbone.2.3.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.2.3.input_quantizer": [
+      0.0,
+      7.0,
+      1.0
+    ],
+    "backbone.3.0.input_quantizer": [
+      0.0,
+      7.0,
+      1.0
+    ],
+    "backbone.3.1.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.3.1.input_quantizer": [
+      0.0,
+      8.0,
+      0.0
+    ],
+    "backbone.3.2.input_quantizer": [
+      0.0,
+      7.0,
+      1.0
+    ],
+    "backbone.3.3.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.3.3.input_quantizer": [
+      0.0,
+      7.0,
+      1.0
+    ],
+    "backbone.4.0.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.4.1.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.4.1.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.4.2.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.4.3.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.4.3.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.5.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.5.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.6.0.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.6.1.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.6.1.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.6.2.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.6.3.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.6.3.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.7.0.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.7.1.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.7.1.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.7.2.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.7.3.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.7.3.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.8.0.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.8.1.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.8.1.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.8.2.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "backbone.8.3.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.8.3.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.9.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.9.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.10.0.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.10.1.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.10.1.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.10.2.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.10.3.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.10.3.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.11.0.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.11.1.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.11.1.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.11.2.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "backbone.11.3.output_quantizer": [
+      0.0,
+      0.0,
+      8.0
+    ],
+    "backbone.11.3.input_quantizer": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "neck1.0.conv.input_quantizer": [
+      1.0,
+      1.0,
+      6.0
+    ],
+    "neck1.0.q_in": [
+      0.0,
+      6.0,
+      2.0
+    ],
+    "neck1.0.gate.output_quantizer": [
+      0.0,
+      -0.0,
+      8.0
+    ],
+    "neck1.0.gate.input_quantizer": [
+      1.0,
+      1.0,
+      6.0
+    ],
+    "head1.loc.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "head1.loc.output_quantizer": [
+      1.0,
+      2.0,
+      5.0
+    ],
+    "head1.cls.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "head1.cls.output_quantizer": [
+      1.0,
+      4.0,
+      3.0
+    ],
+    "head1.reg.input_quantizer": [
+      0.0,
+      5.0,
+      3.0
+    ],
+    "head1.reg.output_quantizer": [
+      1.0,
+      4.0,
+      3.0
+    ]
+  }
+}
