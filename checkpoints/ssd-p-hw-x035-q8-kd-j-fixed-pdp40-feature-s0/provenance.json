@@ -1,5 +1,5 @@
 {
-  "commit": "JetNSU-Net:c571b86+feature-kd-uncommitted",
+  "commit": "c571b86+feature-kd-uncommitted",
   "python": "3.11.13",
   "torch": "2.14.1+cu126",
   "cuda": "12.6",
@@ -30,7 +30,7 @@
       "ebops": 123902568.0,
       "ebops_conv": 102243520.0
     },
-    "init": "jetnsu/checkpoints/student-x035.pt"
+    "init": "student-x035.pt"
   },
   "pquantml_commit": "77fb8e47b24f70ca35f6c7a8a6b435df84b1f7b2"
 }
