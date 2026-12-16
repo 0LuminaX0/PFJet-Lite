@@ -20,3 +20,6 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
+
+# the zipped FPGA package (scripts/bundle_deploy.py); deploy/ itself is kept
+/deploy.zip
