@@ -164,6 +164,7 @@ Other tools:
 | `ptq_sensitivity.py` | round a trained float model to fixed point one part at a time, without training |
 | `export_channels.py` | rebuild a pruned checkpoint without its removed channels |
 | `export_run.py` | copy a finished run into `checkpoints/` |
+| `final_model_example.py` | the shortest path to a deployable model: load a checkpoint, apply PQuantML's final compression, run it on a batch from the data loader |
 | `compress_for_fpga.py` | write a run's final compressed network for hardware: the weights after final compression and without pruned channels, the bits of every layer and activation lane, and reference inputs with the outputs a port must reproduce |
 | `plot_run.py` | training curves of a run |
 | `summarize_checkpoints.py` | rebuild `checkpoints/index.csv` |
