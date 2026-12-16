@@ -1,6 +1,7 @@
 # As ssd-p-hw-x035-q8-kd-j-fixed-pdp40, with 10-bit data lanes before the second pooling and twice the training:
 # 10 + 80 + 10 epochs (pretraining, pruning, fine-tuning), learning rate halved at epochs 40, 70 and 90.
-# The best model under 10k parameters. Writes checkpoints/final-small.pt (the shipped model.pt).
+# Kept for comparison: ssd-p-hw-x035-q8-kd-j-fixed-pdp40-e100, 8 bits everywhere, scores higher.
+# Writes checkpoints/final-small.pt (the shipped model.pt).
 task: ssd
 data:
   norm: log1p
