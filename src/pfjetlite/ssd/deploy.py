@@ -95,6 +95,26 @@ def layer_table(model) -> dict:
     return {"total": rep["total"], "layers": layers, "lanes": lane_bits(model)}
 
 
+def width_problems(cfg, table: dict, allowed=(4, 8), pow2: bool = True) -> list[str]:
+    """Why the network does not fit a port that takes only `allowed` bit widths for weights and data, and with
+    `pow2` every step a power of two; [] when it fits. Biases are not checked: they sit at `compress.bias_bits`, the
+    accumulator's side."""
+    def fits(b) -> bool:  # float-scale lanes carry real-valued [k, i, f]: their sum is b up to float32 error
+        return abs(float(b) - round(float(b))) < 1e-4 and round(float(b)) in set(allowed)
+
+    out = []
+    if pow2 and cfg.compress.scale != "pow2":
+        out.append(f"compress.scale is {cfg.compress.scale}: the steps are not powers of two")
+    for r in table["layers"]:
+        for key in ("weight_bits", "input_bits"):
+            if not fits(r[key]):
+                out.append(f"{r['layer']}: {key} {r[key]:g}")
+    for name, (k, i, f) in table["lanes"].items():
+        if not fits(k + i + f) or (pow2 and float(f) != round(f)):
+            out.append(f"lane {name}: [k, i, f] = [{k:g}, {i:g}, {f:g}]")
+    return out
+
+
 def weight_arrays(model) -> dict[str, np.ndarray]:
     out = {}
     for name, m in _convs(model):
@@ -114,9 +134,18 @@ def outputs(model, x: torch.Tensor) -> dict[str, np.ndarray]:
     return {"loc": loc.cpu().numpy(), "cls": cls.cpu().numpy(), "reg": reg.cpu().numpy()}
 
 
-def write_package(model, cfg, notes: dict, inputs: torch.Tensor, out_dir: str | Path, extra: dict | None = None) -> dict:
+def write_package(model, cfg, notes: dict, inputs: torch.Tensor, out_dir: str | Path, extra: dict | None = None,
+                  allowed_bits=None, pow2: bool = True) -> dict:
     """Write the package (module docstring) for `model` and reference `inputs` (N, 3, H, W, scaled as the dataset
-    scales them). Returns the summary also stored in layers.json."""
+    scales them). Returns the summary also stored in layers.json. With `allowed_bits` (e.g. (4, 8)) a network with
+    any other weight or data width, or (with `pow2`) a step that is not a power of two, is refused before anything
+    is written."""
+    if allowed_bits:
+        bad = width_problems(cfg, layer_table(model), allowed_bits, pow2)
+        if bad:
+            raise ValueError(f"not only {sorted(allowed_bits)}-bit weights and data"
+                             f"{' on power-of-two steps' if pow2 else ''}: "
+                             + "; ".join(bad[:8]) + (f" (and {len(bad) - 8} more)" if len(bad) > 8 else ""))
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     device = next(model.parameters()).device

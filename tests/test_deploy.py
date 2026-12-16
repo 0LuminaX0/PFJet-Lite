@@ -185,3 +185,77 @@ def test_the_weights_in_the_package_are_on_their_grid(tmp_path, fake_ssd_run):
         np.testing.assert_allclose(codes, np.round(codes), atol=1e-4, err_msg=key)
         checked += 1
     assert checked >= 10
+
+
+def test_only_4_and_8_bit_networks_on_power_of_two_steps_pass_the_width_check(tmp_path, fake_ssd_run):
+    """The FPGA set takes 4- and 8-bit weights and data with power-of-two steps: W8A8 and W4A8 pass; 6-bit weights,
+    10-bit early lanes and the float scale are refused, and a refused package writes nothing."""
+    from pfjetlite.ssd.deploy import final_model, layer_table, width_problems, write_package
+
+    def problems(overrides):
+        model, cfg = trained(["compress.scale=pow2", "compress.input_bits=8", *overrides])
+        run = save_run(fake_ssd_run, tmp_path, model, cfg, name="r" + str(abs(hash(tuple(overrides)))))
+        final, fcfg, _ = final_model(run / "checkpoints" / "best.pt")
+        return width_problems(fcfg, layer_table(final), (4, 8))
+
+    assert problems([]) == []
+    assert problems(["compress.weight_bits=4"]) == []
+    assert any("weight_bits 6" in p for p in problems(["compress.weight_bits=6"]))
+    assert any(p.startswith("lane ") for p in problems(["compress.early_data_bits=10"]))
+    model, cfg = trained()  # BASE: the float scale
+    run = save_run(fake_ssd_run, tmp_path, model, cfg, name="fscale")
+    final, fcfg, notes = final_model(run / "checkpoints" / "best.pt")
+    assert any("scale is float" in p for p in width_problems(fcfg, layer_table(final), (4, 8)))
+    model, cfg = trained(["compress.input_bits=8", "compress.weight_bits=4"])  # W4A8 on the float scale
+    run = save_run(fake_ssd_run, tmp_path, model, cfg, name="fscale-w4a8")
+    f2, c2, _ = final_model(run / "checkpoints" / "best.pt")
+    assert width_problems(c2, layer_table(f2), (4, 8), pow2=False) == []
+    assert width_problems(c2, layer_table(f2), (4, 8))
+    with pytest.raises(ValueError, match="power-of-two"):
+        write_package(final, fcfg, notes, inputs(1), tmp_path / "refused", allowed_bits=(4, 8))
+    assert not (tmp_path / "refused").exists()
+
+
+def test_the_script_writes_one_package_per_run_and_an_index(tmp_path, fake_ssd_run):
+    import csv
+
+    from pfjetlite.ssd.export import export_ssd_run
+
+    runs = []
+    for name, bits in (("a", 8), ("b", 4)):
+        model, cfg = trained(["compress.scale=pow2", "compress.input_bits=8", f"compress.weight_bits={bits}"])
+        run = save_run(fake_ssd_run, tmp_path, model, cfg, name=name)
+        runs.append(export_ssd_run(run, tmp_path / "results" / name, commit="abc1234"))
+    out = tmp_path / "set"
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "compress_for_fpga.py"), *map(str, runs), "--out", str(out),
+                        "--synthetic", "--events", "2", "--bits", "4", "8"], cwd=ROOT, capture_output=True, text=True,
+                       check=False, env=dict(os.environ, KERAS_BACKEND="torch"))
+    assert r.returncode == 0, r.stderr[-3000:]
+    for name in ("a", "b"):
+        assert np.load(out / name / "reference.npz")["x"].shape[0] == 2
+    rows = list(csv.DictReader(open(out / "models.csv", encoding="utf-8")))
+    assert [(row["name"], row["weight_bits"]) for row in rows] == [("a", "8"), ("b", "4")]
+    assert "`a/`" in (out / "README.md").read_text(encoding="utf-8")
+
+
+def test_the_fpga_set_is_shipped_and_small():
+    """Every model of FPGA_SET is a shipped exported run under 30,000 non-zero parameters with 4- and 8-bit weights
+    and data and power-of-two steps, except the float-scale members it names."""
+    import csv
+
+    import yaml
+
+    spec = importlib.util.spec_from_file_location("compress_for_fpga", ROOT / "scripts" / "compress_for_fpga.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    index = {r["run"]: r for r in csv.DictReader(open(ROOT / "checkpoints" / "index.csv", encoding="utf-8"))}
+    assert 3 <= len(mod.FPGA_SET) <= 5 and mod.FLOAT_SCALE <= set(mod.FPGA_SET)
+    for name, run in mod.FPGA_SET.items():
+        folder = ROOT / run
+        assert (folder / "model.pt").is_file(), run
+        assert int(index[folder.name]["params_nonzero"]) < 30_000, run
+        c = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))["compress"]
+        bits = {c["weight_bits"], c["data_bits"], c["input_bits"],
+                *(b for b in (c.get("group_weight_bits") or []) + (c.get("group_data_bits") or []) if b)}
+        assert bits <= {4, 8} and not c.get("early_data_bits"), run
+        assert (c.get("scale") in (None, "pow2")) != (name in mod.FLOAT_SCALE), run
