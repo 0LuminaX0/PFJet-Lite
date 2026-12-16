@@ -37,6 +37,9 @@ ssd-p-hw-x015-q8-kd-j-fixed-e50,0.15,8,8,0.0,yes,0,50,best,4577,4472,2.719e+09,0
 ssd-p-hw-x015-q8-kd-j-fixed-e50-s1,0.15,8,8,0.0,yes,1,50,best,4577,4464,2.784e+09,0.8614,0.8614
 ssd-p-hw-x015-q8-kd-j-fixed-e50-s2,0.15,8,8,0.0,yes,2,50,best,4577,4469,2.705e+09,0.8688,0.8688
 ssd-p-hw-x015-q8-kd-j-fixed-pdp30,0.15,8,8,0.3,yes,0,50,final-small,3503,3418,2.164e+09,0.8442,0.8442
+ssd-p-hw-x015-q8-kd-j-fixed-pdp30-e100,0.15,8,8,0.3,yes,0,100,final-small,3507,3396,2.148e+09,0.8573,0.8573
+ssd-p-hw-x015-q8-kd-j-fixed-pdp30-e100-s1,0.15,8,8,0.3,yes,1,100,final-small,3460,3362,2.052e+09,0.8660,0.8660
+ssd-p-hw-x015-q8-kd-j-fixed-pdp30-e100-s2,0.15,8,8,0.3,yes,2,100,final-small,3328,3247,2.034e+09,0.8276,0.8276
 ssd-p-hw-x015-q8-kd-j-fixed-pdp30-s1,0.15,8,8,0.3,yes,1,50,final-small,3487,3393,2.131e+09,0.8507,0.8507
 ssd-p-hw-x015-q8-kd-j-fixed-pdp30-s2,0.15,8,8,0.3,yes,2,50,final-small,3356,3265,2.051e+09,0.8473,0.8473
 ssd-p-hw-x015-q8-kd-j-fixed-s1,0.15,8,8,0.0,yes,1,20,best,4577,4482,2.831e+09,0.8519,0.8519
@@ -72,6 +75,9 @@ ssd-p-hw-x025-q8-kd-j-fixed-pdp30,0.25,8,8,0.3,yes,0,50,final-small,6872,6720,4.
 ssd-p-hw-x025-q8-kd-j-fixed-pdp30-s1,0.25,8,8,0.3,yes,1,50,final-small,7101,6909,4.41e+09,0.8659,0.8659
 ssd-p-hw-x025-q8-kd-j-fixed-pdp30-s2,0.25,8,8,0.3,yes,2,50,final-small,7016,6868,4.434e+09,0.8957,0.8957
 ssd-p-hw-x025-q8-kd-j-fixed-pdp60,0.25,8,8,0.6,yes,0,50,final-small,4154,4023,2.987e+09,0.8635,0.8635
+ssd-p-hw-x025-q8-kd-j-fixed-pdp60-e100,0.25,8,8,0.6,yes,0,100,final-small,4207,4118,3.02e+09,0.8599,0.8599
+ssd-p-hw-x025-q8-kd-j-fixed-pdp60-e100-s1,0.25,8,8,0.6,yes,1,100,final-small,4162,4039,2.845e+09,0.8623,0.8623
+ssd-p-hw-x025-q8-kd-j-fixed-pdp60-e100-s2,0.25,8,8,0.6,yes,2,100,final-small,4224,4108,2.871e+09,0.8930,0.8930
 ssd-p-hw-x025-q8-kd-j-fixed-pdp60-lr5e5,0.25,8,8,0.6,yes,0,60,best,9988,6737,4.389e+09,0.8512,0.8512
 ssd-p-hw-x025-q8-kd-j-fixed-s1,0.25,8,8,0.0,yes,1,20,best,9988,9801,6.135e+09,0.8637,0.8637
 ssd-p-hw-x025-q8-kd-j-fixed-s1-lr5e5,0.25,8,8,0.0,yes,1,20,final,9988,9817,6.184e+09,0.8681,0.8681
@@ -99,6 +105,9 @@ ssd-p-hw-x035-q8-kd-j-fixed-e50,0.35,8,8,0.0,yes,0,50,best,17282,16925,1.056e+10
 ssd-p-hw-x035-q8-kd-j-fixed-e50-s1-cal256,0.35,8,8,0.0,yes,1,50,best,17282,16953,1.049e+10,0.8985,0.8985
 ssd-p-hw-x035-q8-kd-j-fixed-e50-s2,0.35,8,8,0.0,yes,2,50,best,17282,16917,1.036e+10,0.9128,0.9128
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40,0.35,8,8,0.4,yes,0,50,final-small,9732,9508,6.505e+09,0.8988,0.8988
+ssd-p-hw-x035-q8-kd-j-fixed-pdp40-e100,0.35,8,8,0.4,yes,0,100,final-small,9752,9469,6.422e+09,0.9075,0.9075
+ssd-p-hw-x035-q8-kd-j-fixed-pdp40-e100-s1,0.35,8,8,0.4,yes,1,100,final-small,9860,9542,6.369e+09,0.9036,0.9036
+ssd-p-hw-x035-q8-kd-j-fixed-pdp40-e100-s2,0.35,8,8,0.4,yes,2,100,final-small,9742,9474,6.092e+09,0.9125,0.9125
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-early10,0.35,8,mixed,0.4,yes,0,50,final-small,9689,9449,6.992e+09,0.8937,0.8937
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-early10-e100,0.35,8,mixed,0.4,yes,0,100,final-small,9752,9534,7.023e+09,0.9035,0.9035
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-early10-e100-s1,0.35,8,mixed,0.4,yes,1,100,final-small,9782,9505,7.075e+09,0.8981,0.8981
@@ -108,10 +117,12 @@ ssd-p-hw-x035-q8-kd-j-fixed-pdp40-early10-s2,0.35,8,mixed,0.4,yes,2,50,final-sma
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-lr5e5,0.35,8,8,0.4,yes,0,60,best,17282,13212,8.258e+09,0.8888,0.8888
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-nokd,0.35,8,8,0.4,no,0,50,final-small,9752,9512,6.476e+09,0.8847,0.8847
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-nokd-s1,0.35,8,8,0.4,no,1,50,final-small,9815,9596,6.519e+09,0.8719,0.8719
+ssd-p-hw-x035-q8-kd-j-fixed-pdp40-nokd-s2,0.35,8,8,0.4,no,2,50,final-small,9571,9370,6.164e+09,0.8713,0.8713
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-s1,0.35,8,8,0.4,yes,1,50,final-small,9815,9559,6.414e+09,0.8937,0.8937
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-s2,0.35,8,8,0.4,yes,2,50,final-small,9677,9403,6.086e+09,0.9083,0.9083
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-tracked,0.35,8,8,0.4,yes,0,50,final-small,9663,9447,6.402e+09,0.8644,0.8644
 ssd-p-hw-x035-q8-kd-j-fixed-pdp40-tracked-s1,0.35,8,8,0.4,yes,1,50,final-small,9926,9667,6.566e+09,0.8928,0.8928
+ssd-p-hw-x035-q8-kd-j-fixed-pdp40-tracked-s2,0.35,8,8,0.4,yes,2,50,final-small,9677,9350,6.063e+09,0.9019,0.9019
 ssd-p-hw-x035-q8-kd-j-fixed-pdp60,0.35,8,8,0.6,yes,0,50,final-small,6550,6358,4.682e+09,0.8846,0.8846
 ssd-p-hw-x035-q8-kd-j-fixed-s1,0.35,8,8,0.0,yes,1,20,best,17282,16973,1.062e+10,0.8039,0.8039
 ssd-p-hw-x035-q8-kd-j-fixed-s1-cal256,0.35,8,8,0.0,yes,1,20,best,17282,16953,1.052e+10,0.8906,0.8906
