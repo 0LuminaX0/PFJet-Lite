@@ -65,7 +65,7 @@ src/pfjetlite/
   train/       configuration helpers, seeding, provenance
 scripts/       command-line entry points (below)
 configs/       one YAML file per model in the paper, plus two smoke tests
-checkpoints/   216 trained runs: config, per-epoch metrics, summary, provenance and model.pt; index.csv lists them
+checkpoints/   220 trained runs: config, per-epoch metrics, summary, provenance and model.pt; index.csv lists them
 tests/         pytest suite (data, model, evaluators, conversion, pruning export, feature distillation)
 third_party/   pquantml.patch: the changes to PQuantML this project builds on
 assets/        the images of this README
@@ -145,6 +145,11 @@ Train in this order, since later runs start from earlier ones (`compress.init`, 
 9. `ssd-p-hw-x035-q8-kd-j-fixed-pdp40-feature`: the pruned 0.35× network with spatial attention distillation of the
    backbone output added (`distill.feature_weight=1`); its control sets `distill.feature_weight=0`. With seed 0 it
    scores 0.8982 against 0.8988 for the control, both chosen among the fine-tuning epochs: no gain.
+10. `ssd-p-hw-x035-q8-kd-x050-fixed-pdp40`: the same pruned 0.35× network taught by the 8-bit half-width model
+    (`distill.teacher=checkpoints/ssd-p-hw-x050-q8-kd-j-fixed-e50/model.pt`) instead of J-hw, a teacher assistant;
+    `ssd-p-hw-x035-q8-kd-j-fixed-pdp40-t4` keeps J-hw at temperature 4 (`distill.temperature=4`). Both use
+    `compress.calibration_batches=256`. Over 3 seeds the smaller teacher gives 0.8869 ± 0.0077 against
+    0.9003 ± 0.0074 with J-hw; temperature 4 gives 0.8999 against 0.8988 with seed 0, no effect.
 
 Settings can be overridden on the command line as `section.key=value`. Seeds 1 and 2 add
 `run.seed=1 run.name=<name>-s1`, and a compressed run then also starts from the matching float seed with
@@ -192,6 +197,8 @@ parameters, bit operations and validation mAP. A run's name lists its settings:
 | `fscale` | quantizer ranges on a float scale instead of powers of two |
 | `nodb` | DropBlock off during quantization-aware training |
 | `kd-j` | distilled from the float teacher J-hw |
+| `kd-x050` | distilled from the 8-bit half-width model `ssd-p-hw-x050-q8-kd-j-fixed-e50` |
+| `t4` | distillation temperature 4 instead of 2 |
 | `fixed` | activation ranges calibrated once and then fixed |
 | `pdp40`, `pdp50`, `pdp60`, … | 40, 50, 60 … % of the pointwise channels pruned with PDP |
 | `e50`, `e100` | 50 or 100 epochs of quantization-aware training |
