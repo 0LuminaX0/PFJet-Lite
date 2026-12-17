@@ -143,8 +143,8 @@ Train in this order, since later runs start from earlier ones (`compress.init`, 
 8. `ssd-p-hw-x050-mixed-w4b1to4-kd-j-fixed-e50-fscale`: 4-bit weights in blocks 1–4 of the half-width network. Its
    header shows the setting for 4-bit data lanes as well.
 9. `ssd-p-hw-x035-q8-kd-j-fixed-pdp40-feature`: the pruned 0.35× network with spatial attention distillation of the
-   backbone output added (`distill.feature_weight=1`); its control sets `distill.feature_weight=0`. See
-   `configs/ssd-p-hw-x035-q8-kd-j-fixed-pdp40-feature.yaml`.
+   backbone output added (`distill.feature_weight=1`); its control sets `distill.feature_weight=0`. With seed 0 it
+   scores 0.8982 against 0.8988 for the control, both chosen among the fine-tuning epochs: no gain.
 
 Settings can be overridden on the command line as `section.key=value`. Seeds 1 and 2 add
 `run.seed=1 run.name=<name>-s1`, and a compressed run then also starts from the matching float seed with

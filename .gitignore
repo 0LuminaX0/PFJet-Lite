@@ -23,3 +23,6 @@ Thumbs.db
 
 # the zipped FPGA package (scripts/bundle_deploy.py); deploy/ itself is kept
 /deploy.zip
+# written by scripts/bundle_deploy.py into the package
+/deploy/code/
+/deploy/check_packages.py

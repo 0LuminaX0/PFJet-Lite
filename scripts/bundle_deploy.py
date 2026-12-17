@@ -62,7 +62,8 @@ sys.exit(1 if bad else 0)
 SETUP = f'''{MARK}
 
 Everything needed is in this folder: `code/` holds the PFJet-Lite code that loads the networks (see
-`code/VERSION.txt`), so the public repository is not needed. Python 3.11 or 3.12, and `git` for the PQuantML build:
+`code/VERSION.txt`), so the public repository is not needed. In the repository, `code/` and `check_packages.py`
+are left out of git: `python scripts/bundle_deploy.py deploy` writes them and zips the folder as `deploy.zip`. Python 3.11 or 3.12, and `git` for the PQuantML build:
 
 ```bash
 pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
